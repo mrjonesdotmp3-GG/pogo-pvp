@@ -42,8 +42,8 @@ GitHub turns off scheduled jobs in a public repository after 60 days without act
 
 Each step ends with the owner checking the result. The next step waits for his go-ahead.
 
-- [ ] **1. Set up:** repository, rules file, plan, PvPoke's license notice
-- [ ] **2. Data:** the download and trim script, run by hand, saving cup history. Check whether PvPoke's project still holds past cups that can be filled in.
+- [x] **1. Set up:** repository, rules file, plan, PvPoke's license notice
+- [x] **2. Data:** the download and trim script, run by hand, saving cup history. PvPoke's project does still hold some past cups; filling them in is a small addition to the script.
 - [ ] **3. IV check:** the first tab, for every Pokémon
 - [ ] **4. Rankings:** the list, Pokémon pages, every cup and past cups
 - [ ] **5. Linking:** shared selection, back and clear buttons, battle button

@@ -1,0 +1,298 @@
+"""
+update_data.py - get PvPoke's data, trim it, check it, and save it for the app.
+
+    python tools/update_data.py --dry-run     download and check, but save nothing
+    python tools/update_data.py               download, check and save
+    python tools/update_data.py --list-past   show old cups PvPoke still has files for
+
+What it saves, all inside the data folder:
+
+    data/pokemon.json              every Pokemon and move, trimmed
+    data/leagues.json              the leagues and cups the app can show
+    data/rankings/<league>.json    the current rankings, one file each
+    data/history/<league>/...      dated copies, saved only when rankings change
+    data/history/index.json        which dated copies exist
+    data/status.json               when this last ran, and any warnings
+
+Three promises:
+
+    1. Nothing is saved until the main data has been downloaded and checked.
+    2. If one cup fails, its last good file stays and the rest carry on.
+    3. This script never deletes anything, and never replaces a history file.
+
+It uses only what comes with Python, so there is nothing to install.
+Data comes from PvPoke (https://pvpoke.com) under the MIT License.
+"""
+import argparse
+import json
+import os
+import re
+import sys
+import time
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+SOURCE = "https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data"
+PAST_CUPS = "https://api.github.com/repos/pvpoke/pvpoke/contents/src/data/rankings"
+
+# __file__ is this script, so the data folder is found from any starting folder.
+DATA = Path(__file__).resolve().parent.parent / "data"
+
+# PvPoke keeps the three open leagues apart from its list of cups. It writes
+# "no limit" as 10000 CP.
+MAIN_LEAGUES = [
+    {"name": "Great League", "cup": "all", "cp": 1500},
+    {"name": "Ultra League", "cup": "all", "cp": 2500},
+    {"name": "Master League", "cup": "all", "cp": 10000},
+]
+
+
+class BadData(Exception):
+    """Raised when something downloaded doesn't look right."""
+
+
+def require(ok, message):
+    if not ok:
+        raise BadData(message)
+
+
+# ---------------------------------------------------------------- download
+
+def download(url, tries=3):
+    """Fetch a URL and turn its JSON into Python data. Retries if it fails."""
+    request = urllib.request.Request(url, headers={"User-Agent": "pogo-pvp-data-script"})
+    for attempt in range(1, tries + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except (OSError, ValueError) as problem:  # connection trouble, or not JSON
+            if attempt == tries:
+                raise BadData(f"could not download {url} ({problem})")
+            time.sleep(2 * attempt)
+
+
+# ---------------------------------------------------------------- trim
+
+def trim_pokemon(master):
+    """Keep only the parts of each Pokemon that the app shows."""
+    result = {}
+    for p in master["pokemon"]:
+        stats = p["baseStats"]
+        family = p.get("family") or {}
+        result[p["speciesId"]] = {
+            "name": p["speciesName"],
+            "dex": p["dex"],
+            "types": [t for t in p["types"] if t and t != "none"],
+            "stats": [stats["atk"], stats["def"], stats["hp"]],
+            "fast": p.get("fastMoves", []),
+            "charged": p.get("chargedMoves", []),
+            "elite": p.get("eliteMoves", []),    # needs an Elite TM or an event
+            "legacy": p.get("legacyMoves", []),  # moves no TM can teach
+            "parent": family.get("parent"),
+            "evolutions": family.get("evolutions", []),
+            "released": p.get("released", True),
+        }
+    return result
+
+
+def trim_moves(master):
+    """Fast moves have energyGain above 0. Charged moves have an energy cost."""
+    result = {}
+    for m in master["moves"]:
+        move = {
+            "name": m["name"],
+            "type": m["type"],
+            "power": m["power"],
+            "energy": m.get("energy", 0),
+            "gain": m.get("energyGain", 0),
+            "turns": m.get("turns", 1),
+        }
+        if m.get("buffs"):  # the move can raise or lower stats
+            move["buffs"] = m["buffs"]
+            move["buffTarget"] = m.get("buffTarget")
+            move["buffChance"] = float(m.get("buffApplyChance", 1))
+        result[m["moveId"]] = move
+    return result
+
+
+def trim_rankings(rows):
+    """PvPoke's list is already in rank order: the first row is rank 1."""
+    return [
+        {
+            "id": r["speciesId"],
+            "score": r["score"],
+            "moves": r.get("moveset", []),
+            "wins": [[m["opponent"], m["rating"]] for m in r.get("matchups", [])],
+            "losses": [[c["opponent"], c["rating"]] for c in r.get("counters", [])],
+        }
+        for r in rows
+    ]
+
+
+def find_leagues(master):
+    """The three open leagues, plus every cup PvPoke shows on its rankings page."""
+    leagues = [dict(league) for league in MAIN_LEAGUES]
+    for f in master["formats"]:
+        if not f.get("showFormat") or f.get("hideRankings") or f["cup"] == "custom":
+            continue
+        leagues.append({"name": f["title"], "cup": f["cup"], "cp": int(f["cp"])})
+
+    unique = {}
+    for league in leagues:
+        # These names become file names, so allow only simple characters.
+        require(re.fullmatch(r"[a-z0-9_-]+", league["cup"]), f"odd cup name: {league['cup']!r}")
+        league["id"] = f"{league['cup']}-{league['cp']}"
+        unique.setdefault(league["id"], league)
+    return list(unique.values())
+
+
+# ---------------------------------------------------------------- check
+
+def check_pokemon(pokemon, moves):
+    require(len(pokemon) > 800, f"only {len(pokemon)} Pokemon found")
+    require(len(moves) > 200, f"only {len(moves)} moves found")
+
+    # A new download should never be much smaller than the last good one.
+    old = read_json(DATA / "pokemon.json")
+    if old:
+        require(len(pokemon) > 0.9 * len(old["pokemon"]), "far fewer Pokemon than last time")
+
+    for pid, p in pokemon.items():
+        require(all(isinstance(s, (int, float)) and s > 0 for s in p["stats"]), f"bad stats for {pid}")
+        require(p["types"], f"no type for {pid}")
+
+    # Two we have already checked by hand.
+    for pid, stats in {"kingambit": [238, 203, 225], "azumarill": [112, 152, 225]}.items():
+        require(pid in pokemon, f"{pid} is missing")
+        if pokemon[pid]["stats"] != stats:
+            print(f"  Note: {pid}'s base stats changed from {stats} to {pokemon[pid]['stats']}")
+
+
+def check_rankings(rows, league, pokemon):
+    fewest = 300 if league["cup"] == "all" else 10
+    require(len(rows) >= fewest, f"only {len(rows)} Pokemon ranked")
+    require(len({r["id"] for r in rows}) == len(rows), "a Pokemon is listed twice")
+    for r in rows:
+        require(r["id"] in pokemon, f"unknown Pokemon {r['id']}")
+        require(0 <= r["score"] <= 100, f"score out of range for {r['id']}")
+        require(r["moves"], f"no moves for {r['id']}")
+    scores = [r["score"] for r in rows]
+    require(scores == sorted(scores, reverse=True), "not in score order")
+
+
+# ---------------------------------------------------------------- save
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def write_json(path, content):
+    """Write to a temporary file, then swap it in. A crash can't leave half a file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    text = json.dumps(content, ensure_ascii=False, separators=(",", ":"))
+    temporary.write_text(text, encoding="utf-8")
+    os.replace(temporary, path)
+
+
+def save_history(league, rows, today, index):
+    """Save a dated copy if the rankings differ from the last copy."""
+    folder = DATA / "history" / league["id"]
+    slim = [[r["id"], r["score"], r["moves"]] for r in rows]
+    entry = index.setdefault(league["id"], {"cup": league["cup"], "cp": league["cp"], "copies": []})
+    entry["name"] = league["name"]
+
+    if entry["copies"]:
+        last = read_json(folder / f"{entry['copies'][-1]}.json")
+        if last and last["rankings"] == slim:
+            return False
+
+    copy, number = today, 2
+    while (folder / f"{copy}.json").exists():  # never replace an earlier copy
+        copy, number = f"{today}-{number}", number + 1
+    write_json(folder / f"{copy}.json", {"name": league["name"], "date": today, "rankings": slim})
+    entry["copies"].append(copy)
+    return True
+
+
+# ---------------------------------------------------------------- main steps
+
+def list_past_cups(source):
+    current = {league["cup"] for league in find_leagues(download(f"{source}/gamemaster.json"))}
+    folders = {item["name"] for item in download(PAST_CUPS) if item["type"] == "dir"}
+    past = sorted(folders - current)
+    print(f"PvPoke still has files for {len(past)} cups it no longer shows:")
+    for name in past:
+        print(f"  {name}")
+
+
+def update(source, dry_run):
+    print("Downloading Pokemon and moves...")
+    master = download(f"{source}/gamemaster.json")
+    pokemon, moves = trim_pokemon(master), trim_moves(master)
+    check_pokemon(pokemon, moves)
+    leagues = find_leagues(master)
+    print(f"  {len(pokemon)} Pokemon and {len(moves)} moves look good.")
+
+    print(f"Downloading {len(leagues)} leagues and cups...")
+    rankings, warnings = {}, []
+    for league in leagues:
+        try:
+            rows = trim_rankings(download(f"{source}/rankings/{league['cup']}/overall/rankings-{league['cp']}.json"))
+            check_rankings(rows, league, pokemon)
+        except (BadData, KeyError, TypeError) as problem:
+            if league["cup"] == "all":  # an open league must work, or we stop
+                raise BadData(f"{league['name']}: {problem}")
+            warnings.append(f"{league['name']}: {problem}")
+            print(f"  SKIPPED  {league['name']}: {problem}")
+            continue
+        rankings[league["id"]] = rows
+        print(f"  ok       {league['name']}: {len(rows)} ranked, #1 is {pokemon[rows[0]['id']]['name']}")
+
+    if dry_run:
+        print("\nDry run: everything above was checked, and nothing was saved.")
+        return
+
+    now = datetime.now(timezone.utc)
+    today = now.strftime("%Y-%m-%d")
+    index = read_json(DATA / "history" / "index.json") or {}
+    new_copies = 0
+
+    write_json(DATA / "pokemon.json", {"pokemon": pokemon, "moves": moves})
+    for league in leagues:
+        if league["id"] in rankings:
+            write_json(DATA / "rankings" / f"{league['id']}.json", rankings[league["id"]])
+            new_copies += save_history(league, rankings[league["id"]], today, index)
+    write_json(DATA / "history" / "index.json", index)
+
+    # List a skipped cup only if an earlier good file exists to show.
+    shown = [g for g in leagues if (DATA / "rankings" / f"{g['id']}.json").exists()]
+    write_json(DATA / "leagues.json", shown)
+    write_json(DATA / "status.json", {
+        "updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "pvpokeVersion": master.get("timestamp"),
+        "warnings": warnings,
+    })
+    print(f"\nSaved. {new_copies} new history copies, {len(warnings)} warnings.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Update the app's data from PvPoke.")
+    parser.add_argument("--dry-run", action="store_true", help="download and check, but save nothing")
+    parser.add_argument("--list-past", action="store_true", help="show old cups PvPoke still has files for")
+    parser.add_argument("--source", default=SOURCE, help=argparse.SUPPRESS)  # used for testing
+    options = parser.parse_args()
+
+    try:
+        if options.list_past:
+            list_past_cups(options.source)
+        else:
+            update(options.source, options.dry_run)
+    except (BadData, KeyError, TypeError) as problem:
+        # Exit code 1 tells GitHub's nightly job that this run failed.
+        sys.exit(f"\nStopped before saving anything: {type(problem).__name__}: {problem}")
+
+
+if __name__ == "__main__":
+    main()
