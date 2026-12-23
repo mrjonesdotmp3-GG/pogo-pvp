@@ -28,7 +28,8 @@ What changed, why, and what to look at. Newest first.
 **Tested**
 
 - The script ran as a dry run on this PC first, with no warnings.
-- Pushing this file started a test run on GitHub. Its result is in `STATUS.md`.
+- Pushing this file started a test run on GitHub. It succeeded in under a minute. The bot committed only `data/status.json`, since PvPoke hadn't changed anything that day. Pages redeployed on its own, and the live site showed the new update time.
+- Not tested yet: a scheduled run. The first one is due December 24, 2026.
 
 **Worth a look**
 
