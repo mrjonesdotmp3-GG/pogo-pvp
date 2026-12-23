@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#E9EDF2">
+  <title>PokeRank IV</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <!-- League -->
+    <div id="leagues" class="tabs" role="group" aria-label="League"></div>
+    <select id="cups" aria-label="Cup" hidden></select>
+
+    <!-- Search -->
+    <div class="search">
+      <label for="find">Pokémon, with IVs if you like</label>
+      <div class="search-box">
+        <input id="find" type="text" placeholder="pawniard 0 15 14" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+        <button id="clear" type="button" hidden>Clear</button>
+      </div>
+      <div id="hits" class="hits" hidden></div>
+      <p id="no-hits" class="warning" hidden>No Pokémon matches that.</p>
+    </div>
+
+    <!-- IV bars, filled in by app.js -->
+    <div id="ivs" class="card ivs"></div>
+
+    <!-- Results, filled in by app.js -->
+    <div id="results"><p class="card note">Loading Pokémon…</p></div>
+
+    <footer>
+      Data from <a href="https://pvpoke.com">PvPoke</a><span id="updated"></span>.
+      Unofficial fan project, not affiliated with Niantic, Nintendo or The Pokémon Company.
+    </footer>
+  </main>
+
+  <script src="js/iv.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
