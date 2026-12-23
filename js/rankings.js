@@ -25,6 +25,11 @@ function moveMark(who, id) {
 /* ------------------------------------------------------------ switching screens */
 
 function pickScreen(name) {
+  // Coming from IV check: open the selected Pokemon's page, or the list if none.
+  if (name === 'rankings' && state.screen !== 'rankings') {
+    state.page = pokemon[state.pokemon] ? state.pokemon : '';
+    state.fastMove = '';
+  }
   state.screen = name;
   for (const button of $('screens').children) button.setAttribute('aria-pressed', button.dataset.screen === name);
   $('iv-tab').hidden = name !== 'iv';
@@ -34,11 +39,17 @@ function pickScreen(name) {
 }
 
 function openPage(id) {
-  state.listScroll = window.scrollY;
-  state.page = id;
+  if (!state.page) state.listScroll = window.scrollY;
   state.fastMove = '';
-  draw();
+  showPokemon(id);
   window.scrollTo(0, 0);
+}
+
+// Shows a Pokemon's page and selects it for IV check too.
+function showPokemon(id) {
+  state.page = id;
+  if (pokemon[id]) pickPokemon(id);  // pickPokemon is in app.js, and redraws
+  else draw();
 }
 
 function closePage() {
@@ -118,6 +129,7 @@ function listRow(row, rank) {
     make('span', 'num', `#${comma(rank)}`),
     make('span', '', make('span', 'name', nameOf(row.id)), types, make('span', 'moves', moveList)),
     make('span', 'score', String(row.score)));
+  if (row.id === state.pokemon) button.classList.add('picked');  // the one selected
   button.onclick = () => openPage(row.id);
   return button;
 }
@@ -142,7 +154,7 @@ function drawPage(league) {
   if (!p) {
     parts.push(notice('PvPoke’s data has no stats or moves for this Pokémon.'));
   } else {
-    parts.push(drawMyIvs(id, league));
+    parts.push(drawMyIvs(id, league), battleLink(id, league));
     const fast = drawFastMoves(id, entry);
     parts.push(fast.card, drawChargedMoves(id, entry, fast.picked));
     const shadowNote = isShadow(id) ? `, and the ×${SHADOW} shadow attack bonus` : '';
@@ -196,7 +208,30 @@ function drawMyIvs(id, league) {
     const mine = IV.find(pokemon[id].stats, cap, state.ivs);
     text = `${state.ivs.join(' / ')} is IV rank #${comma(mine.rank)}, level ${mine.level}, ${comma(mine.cp)} CP`;
   }
-  return make('div', 'card mine-iv', make('div', 'label', 'Your IVs, from IV check'), make('div', 'mine-text', text));
+  const button = make('button', 'check-ivs',
+    make('span', '', make('span', 'check-title', 'Check IVs'), make('span', 'block', text)),
+    make('span', 'arrow', '›'));
+  button.onclick = () => pickScreen('iv');
+  return button;
+}
+
+// A link that opens PvPoke's battle simulator with this Pokemon filled in, at
+// your IVs and the level that fits the league. PvPoke reads "p1" as
+// id-level-attack-defense-HP-4-4-1-1: the 4s mean no attack or defense boosts
+// (PvPoke adds 4 to avoid minus signs), then its own defaults for shield
+// baiting (1, selectively) and move timing (1, on).
+function battleLink(id, league) {
+  let who = id;
+  if (pokemon[id] && !tooWeak(id, league)) {
+    const cap = league.cp === NO_LIMIT ? Infinity : league.cp;
+    const mine = IV.find(pokemon[id].stats, cap, state.ivs);
+    who = [id, mine.level, ...state.ivs, 4, 4, 1, 1].join('-');
+  }
+  const link = make('a', 'battle', 'Battle it in PvPoke’s simulator ↗');
+  link.href = `https://pvpoke.com/battle/?cp=${league.cp}&p1=${encodeURIComponent(who)}`;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  return link;
 }
 
 // The moves it can learn, plus any in PvPoke's best set that the list leaves out.
@@ -283,7 +318,7 @@ function shadowToggle(id) {
   const box = make('input');
   box.type = 'checkbox';
   box.checked = isShadow(id);
-  box.onchange = () => { state.page = box.checked ? shadow : normal; draw(); };
+  box.onchange = () => showPokemon(box.checked ? shadow : normal);
   return make('label', 'shadow', box, 'Shadow');
 }
 

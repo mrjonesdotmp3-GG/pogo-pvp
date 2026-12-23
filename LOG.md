@@ -2,6 +2,37 @@
 
 What changed, why, and what to look at. Newest first.
 
+## December 23, 2026: Linking the tabs (step 5)
+
+**What changed**
+
+- Tapping a Pokémon in Rankings opens its page and also selects it for IV check.
+- With a Pokémon selected on IV check, the Rankings button opens straight onto its page. With none selected, it opens the full list.
+- "Back to all rankings" shows the list and keeps the selection. The selected Pokémon is highlighted in the list.
+- "Clear" on IV check removes the Pokémon and keeps the IVs, so Rankings opens on the list again.
+- On a Pokémon's page, "Check IVs" is now a button that goes to IV check, like the mockup.
+- A new "Battle it in PvPoke's simulator" button opens PvPoke in a new tab, with the Pokémon filled in at your IVs and the level that fits the league.
+- The Shadow checkbox now changes the IV check selection too.
+
+**Why it's done this way**
+
+- The battle link copies how PvPoke writes its own links. Claude read this in PvPoke's source code, not from memory: `p1=kingambit-15.5-0-15-13-4-4-1-1` is the Pokémon, level, the three IVs, then PvPoke's defaults (4-4 means no attack or defense boosts; PvPoke adds 4 so the link has no minus signs. 1-1 means it baits shields selectively, and its move timing is on).
+- If the Pokémon is too weak for the league, the link leaves the IVs out and PvPoke picks its own.
+- The cup isn't put in the link. PvPoke's single battles only pick a league, and adding the cup made no visible difference.
+- The Rankings button only jumps to the selected Pokémon's page when you come from IV check. Tapping it while already on Rankings does nothing, so it never pulls you off the list.
+
+**Tested**
+
+- Headless Edge at iPhone width: 33 checks, all passed, with no errors in the page. These cover the linking plus the earlier checks again (all 17,146 pages, list order, move counts, shadow checkbox).
+- Battle links match the known values in `CLAUDE.md`: Kingambit Great 0/15/13 at level 15.5, Kingambit Ultra 0/15/10 at level 26, and Pawniard Great 2/15/15 at level 50.
+- Opened a battle link on pvpoke.com in headless Edge. PvPoke filled in Quagsire (Shadow) at 1,489 CP with its recommended moves, the same CP IV check gives.
+- Not tested on a real iPhone. Only one battle link was opened on PvPoke itself; the rest were checked against the format.
+
+**Worth a look**
+
+- Whether "Back to all rankings" should also clear the selection. Right now it keeps it, like the mockup.
+- The battle button's wording and its place, right under Check IVs.
+
 ## December 23, 2026: Shadow checkbox and full move counts (step 4, after review)
 
 **What changed**
