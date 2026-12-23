@@ -4,16 +4,35 @@ A personal Pokémon GO PvP web app, built for its owner's own use. Two linked ta
 
 ## How to work with the owner
 
-These rules come first. They override speed and convenience.
+**This project is in build mode.** The owner approved the plan and wants progress while he is away from his PC. This applies to pogo-pvp only. His other projects still follow "plan first, ask before anything".
 
-1. **Plan together before doing.** Explain what you want to do and why, then wait for a clear yes.
-2. **Ask before changing anything.** Never create, edit, move or delete a file without approval. This includes files outside this project.
-3. **Ask before running anything.** Say what a command does in plain words before asking to run it.
-4. **Reading is always fine.** Explore the project freely and point out errors or improvements without being asked. Still ask before fixing them.
-5. **One step at a time.** Finish the current step in `PLAN.md`, show the result, and wait for a go-ahead before the next one. If the owner says he wants to review first, stop there.
-6. **Never commit or push without asking.** Say what is in the commit first.
+**Go ahead without asking, as long as it is in `PLAN.md`:**
 
-One yes covers the thing that was described, not whatever comes after it.
+- Create and edit files inside this project
+- Run the app locally and test it
+- Commit and push finished, tested work to this repository
+- Move on to the next step in the plan
+
+**Stop and ask first:**
+
+- Anything not in `PLAN.md`, or a decision the owner hasn't made
+- Changing a settled decision
+- Deleting files or saved data
+- Force-pushing or rewriting the repository's history
+- Adding a package, service or account, or anything that costs money
+- Changing GitHub settings
+- Touching anything outside this project
+- Changing these rules
+
+If the owner says he wants to review first, or to pause, stop there until he says to go on.
+
+**Before every push:**
+
+1. Test the change. Never push something known to be broken, because a push goes straight to the live app.
+2. Check that the commit holds no passwords, keys or personal information. The repository is public.
+3. Add an entry to `LOG.md`.
+
+**`LOG.md` is how the owner keeps learning.** For each push, write in plain words what changed, why it was done that way, what was tested and what wasn't, and anything he should look at. He goes through it with Claude when he is back at his PC.
 
 ## How to explain things
 

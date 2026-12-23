@@ -40,7 +40,7 @@ GitHub turns off scheduled jobs in a public repository after 60 days without act
 
 ## Steps
 
-Each step ends with the owner checking the result. The next step waits for his go-ahead.
+The project is in build mode: steps can follow one another without waiting, as set out in `CLAUDE.md`. Each step is tested and written up in `LOG.md` for the owner to review.
 
 - [x] **1. Set up:** repository, rules file, plan, PvPoke's license notice
 - [x] **2. Data:** the download and trim script, run by hand, saving cup history. PvPoke's project does still hold some past cups; filling them in is a small addition to the script.
