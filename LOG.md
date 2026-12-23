@@ -2,6 +2,38 @@
 
 What changed, why, and what to look at. Newest first.
 
+## December 23, 2026: Nightly refresh (step 7)
+
+**What changed**
+
+- `.github/workflows/update-data.yml` is a GitHub Actions job. Every day at 9:17 UTC (4:17 AM Eastern in winter), it runs the data script on one of GitHub's computers and commits whatever changed in `data/`. GitHub Pages then serves the new data.
+
+**How GitHub Actions works**
+
+- A workflow is a list of steps in a file in `.github/workflows/`. GitHub reads it and runs the steps on a fresh Linux computer when the trigger happens. It's free for public repositories.
+- This one has three triggers:
+  1. The daily schedule.
+  2. A "Run workflow" button you can press any time: Actions tab, then "Nightly data refresh".
+  3. A test run whenever the workflow or the data script changes, so a change is tried right away.
+- The commit comes from "github-actions[bot]", using a key GitHub creates for each run and throws away afterwards. No password or key is stored in the repository.
+
+**Why it's done this way**
+
+- If the script finds anything wrong, it stops before saving. The run then shows a red ✗ in the Actions tab, and the app keeps the last good data.
+- Only `data/` is committed, as the rules require.
+- `status.json` holds the time of the last run, so there's a commit every day even when PvPoke hasn't changed anything. That's also how the app's "updated" date stays current.
+- Scheduled runs can start some minutes late when GitHub is busy. 9:17 avoids the start of the hour, when most scheduled jobs run.
+- The GitHub-made `actions/checkout` step copies the repository onto that computer. It's part of GitHub, not something added to the app.
+
+**Tested**
+
+- The script ran as a dry run on this PC first, with no warnings.
+- Pushing this file started a test run on GitHub. Its result is in `STATUS.md`.
+
+**Worth a look**
+
+- If the "updated" date in the app's footer is more than a day or two old, check the Actions tab first. GitHub turns off scheduled jobs in a public repository after 60 days without activity. I'm not sure whether the job's own daily commits count as activity.
+
 ## December 23, 2026: Shadow raids apart, and raid dates
 
 **What changed**

@@ -1,0 +1,48 @@
+# Nightly data refresh: downloads PvPoke's data, checks it, and saves it to
+# data/. GitHub Pages then serves the new data to the app.
+#
+# If the script finds anything wrong it stops before saving, so the last good
+# data stays and this run shows as failed in the repository's Actions tab.
+# Only files in data/ are ever committed.
+
+name: Nightly data refresh
+
+on:
+  schedule:
+    - cron: "17 9 * * *"  # every day at 9:17 UTC, 4:17 AM Eastern in winter
+  workflow_dispatch:      # a "Run workflow" button in the Actions tab
+  push:                   # and a test run whenever the job or the script changes
+    branches: [main]
+    paths:
+      - .github/workflows/update-data.yml
+      - tools/update_data.py
+
+permissions:
+  contents: write  # needed to commit the new data
+
+concurrency:
+  group: update-data  # never two runs at once
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Get the repository
+        uses: actions/checkout@v5
+
+      - name: Download, check and save PvPoke's data
+        run: python3 tools/update_data.py
+
+      - name: Commit the new data
+        run: |
+          git add data/
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "nightly data refresh $(date -u +%Y-%m-%d)"
+          git push
