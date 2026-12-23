@@ -50,7 +50,7 @@ The project is in build mode: steps can follow one another without waiting, as s
 - [ ] **5. Linking:** shared selection, back and clear buttons, battle button
 - [ ] **6. Go live:** GitHub Pages and the iPhone home screen icon
 - [ ] **7. Nightly refresh:** the scheduled job, tested by hand first
-- [ ] **8. Events:** a new tab with a switch between Events and Raids, like Leek Duck's two pages. The data source is still the owner's decision.
+- [ ] **8. Events:** a new tab with a switch between Events and Raids, like Leek Duck's two pages. The data comes from ScrapedDuck, read by the app directly (approved December 23, 2026), so it doesn't need step 7.
 
 ## Later
 

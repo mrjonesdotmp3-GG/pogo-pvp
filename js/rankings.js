@@ -36,6 +36,8 @@ function pickScreen(name) {
   for (const button of $('screens').children) button.setAttribute('aria-pressed', button.dataset.screen === name);
   $('iv-tab').hidden = name !== 'iv';
   $('rank-tab').hidden = name !== 'rankings';
+  $('events-tab').hidden = name !== 'events';
+  document.body.dataset.screen = name;  // style.css hides the league tabs on Events
   draw();
   window.scrollTo(0, 0);
 }

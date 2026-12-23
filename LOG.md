@@ -2,6 +2,36 @@
 
 What changed, why, and what to look at. Newest first.
 
+## December 23, 2026: Events tab (step 8)
+
+**What changed**
+
+- A third button at the bottom: Events. It has a switch between Events and Raids, like Leek Duck's two pages.
+- **Events:** "Happening now", with the soonest to end first, then "Coming up", with the soonest to start first. Each event shows its kind in color, its picture, its name and a countdown, like "Ends in 5d 3h". Tap an event for its details, such as Community Day bonuses, Spotlight Hour Pokémon, raid bosses and promo codes, plus a link to the full page on Leek Duck. Events that have ended are left out.
+- **Raids:** the current bosses grouped by tier, each with its picture, types, shiny ✦, catch CP (normal and weather boosted) and boost weather. PvP ranks in Great, Ultra and Master are shown for the Pokémon you'd catch, and tapping a boss opens its Rankings page.
+- The league tabs are hidden on Events, since events aren't for one league.
+- The footer credits Leek Duck and ScrapedDuck.
+
+**Why it's done this way**
+
+- The data comes from ScrapedDuck, a free project that reads Leek Duck's pages and saves them as data files on GitHub. GitHub allows any site to read those files, so the app fetches them each time the tab opens. No nightly job is involved, and the data is never copied into this repository.
+- If ScrapedDuck is down, the tab says so. The rest of the app doesn't depend on it.
+- Leek Duck gives most times without a time zone, meaning local time, like in-game events. JavaScript reads those as local time, so they show right wherever you are.
+- A raid boss's PvP rank is for what you'd catch. "Shadow Dialga" is caught as a shadow, "Mega Glalie" as a normal Glalie, and costumes like "Dedenne wearing Holiday Attire" count as the normal Pokémon. If a name can't be matched, the row shows no ranks rather than a guess.
+- Pictures load from Leek Duck's servers, the same way ScrapedDuck's data links to them. They only load as you scroll to them.
+
+**Tested**
+
+- 25 checks in headless Edge, all passed, with no errors on the page. They used the live ScrapedDuck data.
+- All 16 of today's raid bosses matched a Pokémon. Made-up names like "Alolan Vulpix", "Mega Charizard Y" and "Primal Kyogre" matched too.
+- Countdowns and local versus UTC times were checked.
+- Not tested: a real iPhone.
+
+**Worth a look**
+
+- Whether the colors for each kind of event help.
+- Raid bosses PvPoke doesn't rank, like Wooloo, say so instead of showing ranks.
+
 ## December 23, 2026: Ready to go live (step 6)
 
 **What changed**
@@ -19,7 +49,8 @@ What changed, why, and what to look at. Newest first.
 **Tested**
 
 - The app loads from a local server, and the icon and manifest files are served.
-- Not tested yet: the live site and adding it to an iPhone home screen. Both wait on turning Pages on.
+- The live site at https://mrjonesdotmp3-gg.github.io/pogo-pvp/ loads its data in headless Edge.
+- Not tested yet: adding it to an iPhone home screen.
 
 **How to add it to your iPhone**
 

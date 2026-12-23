@@ -10,12 +10,14 @@ const state = {
   league: 'all-1500', // Great League
   cup: '',            // last cup picked, so going back to Cups returns to it
   showMore: false,    // top 25 instead of top 10
-  screen: 'iv',       // 'iv' or 'rankings'
+  screen: 'iv',       // 'iv', 'rankings' or 'events'
   rankQuery: '',      // what's typed in the Rankings search
   showAll: false,     // the whole ranking list instead of the top 100
   page: '',           // id of the Pokemon whose Rankings page is open, or '' for the list
   fastMove: '',       // fast move picked on that page, to compare charged moves with
   listScroll: 0,      // where the list was scrolled to, for coming back to it
+  eventsView: 'events', // 'events' or 'raids', on the Events screen
+  openEvent: '',      // id of the event whose details are open
 };
 
 const MAIN_TABS = { 'all-1500': 'Great', 'all-2500': 'Ultra', 'all-10000': 'Master' };
@@ -317,10 +319,11 @@ function rowNote(id, league) {
   return list && special && !list.has(id) ? 'Not in PvPoke’s list' : '';
 }
 
-// Draws whichever screen is showing. rankings.js has the Rankings one.
+// Draws whichever screen is showing. rankings.js has the Rankings one, events.js the Events one.
 function draw() {
   if (!leagues.length) return;
   if (state.screen === 'rankings') drawRankings();
+  else if (state.screen === 'events') drawEvents();
   else drawIvCheck();
 }
 
