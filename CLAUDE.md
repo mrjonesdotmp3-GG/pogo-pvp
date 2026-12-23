@@ -71,3 +71,4 @@ Do not reopen these unless the owner asks or something makes one unworkable.
   - Kingambit, Great League: 0/15/13, level 15.5, 1,499 CP
   - Kingambit, Ultra League: 0/15/10, level 26, 2,499 CP
 - Say plainly what was tested and what was not.
+- Testing: there's no Node, so test in headless Edge with a test page kept in the scratchpad, not in the project, and delete it afterward.

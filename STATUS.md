@@ -13,9 +13,11 @@ Last updated: December 23, 2026
 - Old cups added from PvPoke's older files on December 23, 2026: 19 saved, 6 skipped because they use names PvPoke's current data doesn't have.
 - Step 3 built: the IV check tab. Waiting for the owner to test it.
 - Step 4 built: the Rankings tab, with past cups, a shadow checkbox and full move counts. The owner reviewed it on December 23, 2026.
-- Step 5 built: the tabs are linked and the battle simulator button is in. Waiting for the owner to test it. See `LOG.md`.
+- Step 5 built: the tabs are linked and the battle simulator button is in. The owner tested it on December 23, 2026.
+- Rankings page tweaks done December 23, 2026: recommended moveset, category scores, 4 move counts, team builder link.
+- Events tab added to the plan as step 8. The data source is waiting on the owner's decision.
 
 ## Next
 
-1. Test the linking, on the PC and on the phone.
+1. The owner picks a data source for events and raids.
 2. Step 6 of the plan: go live on GitHub Pages. That changes a GitHub setting, so it needs the owner's yes first.

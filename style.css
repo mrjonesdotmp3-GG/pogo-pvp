@@ -133,7 +133,8 @@ h1 { margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; }
 .mid { font-family: 'Barlow Semi Condensed', sans-serif; font-size: 30px; line-height: 40px; font-weight: 700; }
 .best { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 1px solid #D5DCE4; }
 .best-moves { font-size: 18px; line-height: 25px; font-weight: 600; }
-.tm-note { font-size: 15px; line-height: 21px; color: #6B4300; }
+.categories { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 10px; padding-top: 10px; border-top: 1px solid #D5DCE4; }
+.category b { font-size: 18px; }
 .rank-row.picked { background: var(--picked); }
 .check-ivs { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 60px; padding: 9px 14px; border-radius: 12px; background: var(--ink); color: #FFF; text-align: left; font-size: 15px; line-height: 20px; }
 .check-title { display: block; font-size: 17px; line-height: 22px; font-weight: 600; }
@@ -141,7 +142,7 @@ h1 { margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; }
 .battle { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 14px; border: 1.5px solid var(--blue); border-radius: 12px; background: #FFF; font-weight: 600; text-decoration: none; }
 
 .moves h2 { padding: 12px 12px 2px; }
-.move { display: grid; grid-template-columns: minmax(0, 1fr) 62px 56px 70px; column-gap: 6px; align-items: center; width: 100%; min-height: 48px; padding: 0 12px; border-top: 1px solid var(--line); text-align: left; }
+.move { display: grid; grid-template-columns: minmax(0, 1fr) 56px 52px 84px; column-gap: 6px; align-items: center; width: 100%; min-height: 48px; padding: 0 12px; border-top: 1px solid var(--line); text-align: left; }
 .move.head { min-height: 0; padding: 4px 12px 6px; border: 0; align-items: end; font-size: 14px; line-height: 17px; font-weight: 500; color: var(--soft); }
 .move.charged { min-height: 54px; }
 button.move[aria-pressed="true"] { background: var(--picked); }
@@ -156,4 +157,3 @@ button.move[aria-pressed="true"] { background: var(--picked); }
 .versus { padding: 7px 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 20px; }
 .shadow { display: flex; align-items: center; gap: 8px; align-self: flex-start; min-height: 44px; margin-top: 6px; font-weight: 600; cursor: pointer; }
 .shadow input { width: 22px; height: 22px; margin: 0; accent-color: var(--blue); }
-.nowrap { white-space: nowrap; }

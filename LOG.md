@@ -2,6 +2,37 @@
 
 What changed, why, and what to look at. Newest first.
 
+## December 23, 2026: Rankings page tweaks and team builder link
+
+**What changed**
+
+- "Best moves" is now "Recommended moveset": just the three move names, with no move counts.
+- The "needs an Elite TM or an event" sentences are gone. The Elite TM and No TM tags in the move lists already show it.
+- Move counts now cover the first 4 charged moves in a row, like 5-5-5-5.
+- PvPoke's six category scores are shown under the moveset: Lead, Closer, Switch, Charger, Attacker and Consistency. The data script now keeps them.
+- New button: "Find teammates in PvPoke's team builder". It opens PvPoke's team builder with this Pokémon, your IVs and the recommended moves filled in. PvPoke runs its battles there right away and shows threats and suggested teammates.
+- "Back to all rankings" now puts the selected Pokémon in the middle of the screen. If it's below #100, the whole list is shown so it can be.
+
+**Why it's done this way**
+
+- PvPoke works out its recommended partners by simulating battles in your browser. Our saved data can't do that without copying PvPoke's battle engine, so the app links to PvPoke's team builder (option C).
+- The team builder link format comes from PvPoke's own code. Moves are sent by name, like LOW_KICK, rather than by position in a list, so the link still works if PvPoke adds a move.
+- Past cups only saved the overall score, so their pages show no category scores.
+- The data script was run again to add the category scores. No new history copies were made, because the rankings themselves hadn't changed.
+
+**Tested**
+
+- 17 checks in headless Edge, all passed, with no errors on the page. Every Pokémon page in every current and past league was drawn.
+- Move count math checked by hand: 4 energy per fast move into a 35-energy move gives 9-9-9-8.
+- Team builder links match the known IV values: Kingambit 0/15/13 in Great League gives level 15.5, and 0/15/10 in Ultra League gives level 26.
+- A Kingambit team builder link was opened on pvpoke.com. It loaded Kingambit with Low Kick, Kowtow Cleave and Iron Head and showed its threats.
+- Not tested: a real iPhone.
+
+**Worth a look**
+
+- Whether the six category scores are worth the space.
+- The wording of the team builder button.
+
 ## December 23, 2026: Linking the tabs (step 5)
 
 **What changed**

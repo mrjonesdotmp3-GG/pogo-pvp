@@ -9,6 +9,8 @@ const LIST_LENGTH = 100;  // rows shown before "Show all"
 const SAME_TYPE = 1.2;    // the game's bonus when a move's type matches the Pokemon's
 const SHADOW = 1.2;       // a shadow Pokemon's attack bonus
 const MAX_ENERGY = 100;   // a Pokemon can't store more energy than this
+const USES = 4;           // move counts are shown for this many charged moves in a row
+const CATEGORIES = ['Lead', 'Closer', 'Switch', 'Charger', 'Attacker', 'Consistency'];  // PvPoke's order
 const isShadow = (id) => id.endsWith('_shadow');
 
 const nameOf = (id) => (pokemon[id] ? pokemon[id].name : id);  // the id, if PvPoke's data has no name for it
@@ -52,10 +54,17 @@ function showPokemon(id) {
   else draw();
 }
 
+// Back to the list, with the selected Pokemon in the middle of the screen.
+// If it's below the first 100, the whole list is shown so it can be.
+// If it isn't in the list at all, go back to where the list was left.
 function closePage() {
   state.page = '';
+  const rows = rankings[currentLeague().id] || [];
+  if (rows.findIndex((row) => row.id === state.pokemon) >= LIST_LENGTH) state.showAll = true;
   draw();
-  window.scrollTo(0, state.listScroll);
+  const picked = $('ranks').querySelector('.rank-row.picked');
+  if (picked) picked.scrollIntoView({ block: 'center' });
+  else window.scrollTo(0, state.listScroll);
 }
 
 $('screens').onclick = (event) => {
@@ -154,12 +163,12 @@ function drawPage(league) {
   if (!p) {
     parts.push(notice('PvPoke’s data has no stats or moves for this Pokémon.'));
   } else {
-    parts.push(drawMyIvs(id, league), battleLink(id, league));
+    parts.push(drawMyIvs(id, league), battleLink(id, league), teamLink(id, league, entry));
     const fast = drawFastMoves(id, entry);
     parts.push(fast.card, drawChargedMoves(id, entry, fast.picked));
     const shadowNote = isShadow(id) ? `, and the ×${SHADOW} shadow attack bonus` : '';
     parts.push(make('p', 'small', `Damage includes the ×${SAME_TYPE} bonus for moves that match ${p.name}’s type${shadowNote}. `
-      + 'Fast moves is how many it takes to reach the 1st, 2nd and 3rd charged move in a row, as leftover energy carries over.'));
+      + 'Fast moves is how many it takes to reach the 1st, 2nd, 3rd and 4th charged move in a row, as leftover energy carries over.'));
   }
   parts.push(drawMatchups(league, rows, entry));
   $('rank-page').replaceChildren(...parts);
@@ -186,15 +195,13 @@ function drawRank(league, rows, at, entry) {
   if (missing) card.append(make('p', 'warning', missing));
 
   if (entry) {
-    const best = make('div', 'best', make('div', 'label', 'Best moves'),
-      make('div', 'best-moves', ...bestMoves(entry)));
-    const elite = entry.moves.filter((move) => moveMark(entry.id, move) === '*').map(moveName);
-    const never = entry.moves.filter((move) => moveMark(entry.id, move) === '†').map(moveName);
-    const notes = [];
-    if (elite.length) notes.push(`${elite.join(' and ')} ${elite.length > 1 ? 'need' : 'needs'} an Elite TM or an event.`);
-    if (never.length) notes.push(`${never.join(' and ')} can’t be taught with a TM.`);
-    if (notes.length) best.append(make('p', 'tm-note', notes.join(' ')));
-    card.append(best);
+    card.append(make('div', 'best', make('div', 'label', 'Recommended moveset'),
+      make('div', 'best-moves', entry.moves.map(moveName).join(', '))));
+    // Past cups saved only the overall score, so they have no category scores.
+    if (entry.scores && entry.scores.length === CATEGORIES.length) {
+      card.append(make('div', 'categories', ...CATEGORIES.map((name, i) =>
+        make('div', 'category', make('div', 'label', name), make('b', '', String(entry.scores[i]))))));
+    }
   }
   return card;
 }
@@ -229,6 +236,25 @@ function battleLink(id, league) {
   }
   const link = make('a', 'battle', 'Battle it in PvPoke’s simulator ↗');
   link.href = `https://pvpoke.com/battle/?cp=${league.cp}&p1=${encodeURIComponent(who)}`;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  return link;
+}
+
+// A link that opens PvPoke's team builder with this Pokemon in it, with your
+// IVs and PvPoke's recommended moves. PvPoke runs its battles there and
+// suggests teammates and threats. Its link reads
+// team-builder/cup/cp/id-level-attack-defense-HP-m-FAST-CHARGED-CHARGED.
+function teamLink(id, league, entry) {
+  let who = id;
+  if (pokemon[id] && !tooWeak(id, league)) {
+    const cap = league.cp === NO_LIMIT ? Infinity : league.cp;
+    const mine = IV.find(pokemon[id].stats, cap, state.ivs);
+    who = [id, mine.level, ...state.ivs].join('-');
+  }
+  if (entry) who += `-m-${entry.moves.join('-')}`;
+  const link = make('a', 'battle', 'Find teammates in PvPoke’s team builder ↗');
+  link.href = `https://pvpoke.com/team-builder/${league.cup}/${league.cp}/${encodeURIComponent(who)}`;
   link.target = '_blank';
   link.rel = 'noopener';
   return link;
@@ -322,13 +348,13 @@ function shadowToggle(id) {
   return make('label', 'shadow', box, 'Shadow');
 }
 
-// Fast moves needed for the 1st, 2nd and 3rd use of a charged move in a row,
-// e.g. "5-5-4". Energy left over from one use counts towards the next.
+// Fast moves needed for the 1st to 4th use of a charged move in a row,
+// e.g. "5-5-4-5". Energy left over from one use counts towards the next.
 function moveCounts(fast, charged) {
   if (!(fast.gain > 0) || !(charged.energy > 0)) return '–';
   const counts = [];
   let energy = 0;
-  for (let use = 0; use < 3; use++) {
+  for (let use = 0; use < USES; use++) {
     let count = 0;
     while (energy < charged.energy) {
       energy = Math.min(MAX_ENERGY, energy + fast.gain);
@@ -338,15 +364,4 @@ function moveCounts(fast, charged) {
     counts.push(count);
   }
   return counts.join('-');
-}
-
-// "Low Kick, Kowtow Cleave 5-5-4, Iron Head 7-6-6", as pieces to put on the page.
-// The counts use the best fast move.
-function bestMoves(entry) {
-  const [fastId, ...chargedIds] = entry.moves;
-  const fast = moves[fastId];
-  const withCount = (id) => (fast && moves[id] ? `${moveName(id)} ${moveCounts(fast, moves[id])}` : moveName(id));
-  // Each move in its own span that doesn't wrap, so "7-6-6" never splits over two lines.
-  const items = [moveName(fastId), ...chargedIds.map(withCount)].map((text) => make('span', 'nowrap', text));
-  return items.flatMap((item, i) => (i ? [', ', item] : [item]));
 }

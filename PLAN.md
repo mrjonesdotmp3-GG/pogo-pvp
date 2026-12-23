@@ -16,8 +16,9 @@ Approved by the owner on December 23, 2026. PokeRank IV is a working name.
 
 - PvPoke's full ranking for Great, Ultra, Master and every cup, with search
 - Past cups, opened in the same list and marked with their date
-- A page for each Pokémon: PvP rank and score, best moves, all fast and charged moves, Elite TM flags, move counts, key wins and losses, and your own IV rank
+- A page for each Pokémon: PvP rank and score, the six category scores, recommended moveset, all fast and charged moves, Elite TM flags, move counts for 4 uses in a row, key wins and losses, and your own IV rank
 - A button that opens PvPoke's battle simulator with the Pokémon filled in
+- A button that opens PvPoke's team builder with the Pokémon filled in, for teammates and threats
 
 **How the tabs link**
 
@@ -49,9 +50,11 @@ The project is in build mode: steps can follow one another without waiting, as s
 - [ ] **5. Linking:** shared selection, back and clear buttons, battle button
 - [ ] **6. Go live:** GitHub Pages and the iPhone home screen icon
 - [ ] **7. Nightly refresh:** the scheduled job, tested by hand first
+- [ ] **8. Events:** a new tab with a switch between Events and Raids, like Leek Duck's two pages. The data source is still the owner's decision.
 
 ## Later
 
-- **Version 2:** team builder as a third tab; comparing two versions of a cup. Full threat lists need simulated battles, so the team builder starts with a choice between a simple version and reusing PvPoke's battle engine.
+- **Version 2:** comparing two versions of a cup.
+- **Team builder:** decided December 23, 2026: link to PvPoke's team builder from each Pokémon's page, rather than build one. Building one in the app would mean copying PvPoke's battle engine.
 - **Later:** no-signal mode
 - **Maybe:** built-in battle simulator, battle tracking, video review

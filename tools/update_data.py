@@ -126,6 +126,8 @@ def trim_rankings(rows):
             "id": r["speciesId"],
             "score": r["score"],
             "moves": r.get("moveset", []),
+            # Lead, closer, switch, charger, attacker and consistency, in PvPoke's order.
+            "scores": r.get("scores", []),
             "wins": [[m["opponent"], m["rating"]] for m in r.get("matchups", [])],
             "losses": [[c["opponent"], c["rating"]] for c in r.get("counters", [])],
         }
@@ -180,6 +182,7 @@ def check_rankings(rows, league, pokemon):
         require(r["id"] in pokemon, f"unknown Pokemon {r['id']}")
         require(0 <= r["score"] <= 100, f"score out of range for {r['id']}")
         require(r["moves"], f"no moves for {r['id']}")
+        require(len(r["scores"]) == 6, f"not six category scores for {r['id']}")
     scores = [r["score"] for r in rows]
     require(scores == sorted(scores, reverse=True), "not in score order")
 
