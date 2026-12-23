@@ -1,0 +1,57 @@
+# Build plan
+
+Approved by the owner on December 23, 2026. PokeRank IV is a working name.
+
+## What version 1 does
+
+**IV check**
+
+- Search for a Pokémon, with IVs if you like ("azu 0 15 14")
+- IV bars, typed numbers and plus/minus buttons
+- IV rank for every evolution, with the level to stop at and the CP for the chosen league
+- Typing, base stats, stats with IVs, and stats at that level
+- The top 10 IV spreads, expandable to 25, with your own pinned at the top
+
+**Rankings**
+
+- PvPoke's full ranking for Great, Ultra, Master and every cup, with search
+- Past cups, opened in the same list and marked with their date
+- A page for each Pokémon: PvP rank and score, best moves, all fast and charged moves, Elite TM flags, move counts, key wins and losses, and your own IV rank
+- A button that opens PvPoke's battle simulator with the Pokémon filled in
+
+**How the tabs link**
+
+- With no Pokémon selected, Rankings shows the full list
+- With one selected, Rankings opens on its page, with "Back to all rankings" at the top
+- Tapping a Pokémon in the list selects it for IV check too
+- "Clear" removes the Pokémon and keeps the IVs
+
+The mockup is the reference for layout and flow.
+
+## How the data works
+
+1. Each night, GitHub Actions downloads PvPoke's data files.
+2. A script trims them to what the app needs.
+3. The script checks the result. If anything looks wrong, the last good data stays.
+4. When a cup's rankings change, a dated, trimmed copy is saved to `data/history/`.
+5. GitHub Pages serves the update. The app shows the date its data was last updated.
+
+GitHub turns off scheduled jobs in a public repository after 60 days without activity. If the date in the app goes stale, check that first.
+
+## Steps
+
+Each step ends with the owner checking the result. The next step waits for his go-ahead.
+
+- [ ] **1. Set up:** repository, rules file, plan, PvPoke's license notice
+- [ ] **2. Data:** the download and trim script, run by hand, saving cup history. Check whether PvPoke's project still holds past cups that can be filled in.
+- [ ] **3. IV check:** the first tab, for every Pokémon
+- [ ] **4. Rankings:** the list, Pokémon pages, every cup and past cups
+- [ ] **5. Linking:** shared selection, back and clear buttons, battle button
+- [ ] **6. Go live:** GitHub Pages and the iPhone home screen icon
+- [ ] **7. Nightly refresh:** the scheduled job, tested by hand first
+
+## Later
+
+- **Version 2:** team builder as a third tab; comparing two versions of a cup. Full threat lists need simulated battles, so the team builder starts with a choice between a simple version and reusing PvPoke's battle engine.
+- **Later:** no-signal mode
+- **Maybe:** built-in battle simulator, battle tracking, video review
