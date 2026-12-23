@@ -2,6 +2,29 @@
 
 What changed, why, and what to look at. Newest first.
 
+## December 23, 2026: Ready to go live (step 6)
+
+**What changed**
+
+- `icons/` holds the home screen icon: "IV" over three blue IV bars, on the app's dark ink color. `tools/icon.html` is how it was drawn, so it can be changed and remade.
+- `manifest.webmanifest` tells phones the app's name, icon and colors, and that it opens full screen like an app, with no browser bars.
+- `index.html` links the icon and manifest. iPhone also reads a few of its own `apple-` tags for the same things.
+- `.nojekyll` is an empty file that tells GitHub Pages to serve the files as they are. Without it, Pages runs a tool called Jekyll that skips some files and slows each update.
+
+**Why it's done this way**
+
+- The icon was drawn as a small web page and turned into a picture with a headless Edge screenshot, so nothing new had to be installed.
+- Every path in the app is relative, like `data/pokemon.json` rather than `/data/pokemon.json`. GitHub Pages serves the app from a `/pogo-pvp/` folder, so a path starting with `/` would break.
+
+**Tested**
+
+- The app loads from a local server, and the icon and manifest files are served.
+- Not tested yet: the live site and adding it to an iPhone home screen. Both wait on turning Pages on.
+
+**How to add it to your iPhone**
+
+Open the live address in Safari, tap Share, then "Add to Home Screen".
+
 ## December 23, 2026: Rankings page tweaks and team builder link
 
 **What changed**
