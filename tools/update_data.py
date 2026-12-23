@@ -4,6 +4,8 @@ update_data.py - get PvPoke's data, trim it, check it, and save it for the app.
     python tools/update_data.py --dry-run     download and check, but save nothing
     python tools/update_data.py               download, check and save
     python tools/update_data.py --list-past   show old cups PvPoke still has files for
+    python tools/update_data.py --add-past    save those old cups to the history, once
+                                              (add --dry-run to check without saving)
 
 What it saves, all inside the data folder:
 
@@ -35,6 +37,7 @@ from pathlib import Path
 
 SOURCE = "https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data"
 PAST_CUPS = "https://api.github.com/repos/pvpoke/pvpoke/contents/src/data/rankings"
+CHANGES = "https://api.github.com/repos/pvpoke/pvpoke/commits?per_page=1&path=src/data/rankings"
 
 # __file__ is this script, so the data folder is found from any starting folder.
 DATA = Path(__file__).resolve().parent.parent / "data"
@@ -218,13 +221,73 @@ def save_history(league, rows, today, index):
 
 # ---------------------------------------------------------------- main steps
 
-def list_past_cups(source):
-    current = {league["cup"] for league in find_leagues(download(f"{source}/gamemaster.json"))}
+def find_past_cups(master):
+    """Cups PvPoke has a folder for, but no longer shows on its rankings page."""
+    current = {league["cup"] for league in find_leagues(master)}
     folders = {item["name"] for item in download(PAST_CUPS) if item["type"] == "dir"}
-    past = sorted(folders - current)
+    return sorted(folders - current)
+
+
+def list_past_cups(source):
+    past = find_past_cups(download(f"{source}/gamemaster.json"))
     print(f"PvPoke still has files for {len(past)} cups it no longer shows:")
     for name in past:
         print(f"  {name}")
+
+
+def add_past_cups(source, dry_run):
+    """Save PvPoke's old cups to the history. Meant to be run once, by hand.
+
+    PvPoke doesn't record when a cup was played. The date used is the day its
+    file last changed, and "fromOldFiles" tells the app to say so.
+    """
+    master = download(f"{source}/gamemaster.json")
+    pokemon = trim_pokemon(master)
+    titles = {(f["cup"], int(f["cp"])): f["title"] for f in master["formats"]}
+    index = read_json(DATA / "history" / "index.json") or {}
+    saved = skipped = 0
+
+    for cup in find_past_cups(master):
+        try:
+            require(re.fullmatch(r"[a-z0-9_-]+", cup), "odd cup name")
+            files = [item["name"] for item in download(f"{PAST_CUPS}/{cup}/overall")]
+        except (BadData, KeyError, TypeError) as problem:
+            skipped += 1
+            print(f"  SKIPPED  {cup}: {problem}")
+            continue
+
+        for file in sorted(files):
+            size = re.fullmatch(r"rankings-(\d+)\.json", file)
+            if not size:
+                continue
+            cp = int(size[1])
+            league = {"id": f"{cup}-{cp}", "cup": cup, "cp": cp,
+                      "name": titles.get((cup, cp), f"{cup.capitalize()} ({cp} CP)")}
+            if league["id"] in index:
+                print(f"  already saved  {league['name']}")
+                continue
+            try:
+                rows = trim_rankings(download(f"{source}/rankings/{cup}/overall/{file}"))
+                check_rankings(rows, league, pokemon)
+                changes = download(f"{CHANGES}/{cup}/overall/{file}")
+                require(changes, "no date found")
+                date = changes[0]["commit"]["committer"]["date"][:10]
+                require(re.fullmatch(r"\d{4}-\d\d-\d\d", date), f"odd date {date!r}")
+            except (BadData, KeyError, TypeError) as problem:
+                skipped += 1
+                print(f"  SKIPPED  {league['name']}: {problem}")
+                continue
+            print(f"  ok       {league['name']}: {len(rows)} ranked, file last changed {date}")
+            if not dry_run:
+                save_history(league, rows, date, index)
+                index[league["id"]]["fromOldFiles"] = [date]
+                write_json(DATA / "history" / "index.json", index)
+            saved += 1
+
+    if dry_run:
+        print(f"\nDry run: {saved} old rankings would be saved, {skipped} skipped. Nothing was saved.")
+    else:
+        print(f"\nSaved {saved} old rankings, {skipped} skipped.")
 
 
 def update(source, dry_run):
@@ -281,12 +344,15 @@ def main():
     parser = argparse.ArgumentParser(description="Update the app's data from PvPoke.")
     parser.add_argument("--dry-run", action="store_true", help="download and check, but save nothing")
     parser.add_argument("--list-past", action="store_true", help="show old cups PvPoke still has files for")
+    parser.add_argument("--add-past", action="store_true", help="save those old cups to the history, once")
     parser.add_argument("--source", default=SOURCE, help=argparse.SUPPRESS)  # used for testing
     options = parser.parse_args()
 
     try:
         if options.list_past:
             list_past_cups(options.source)
+        elif options.add_past:
+            add_past_cups(options.source, options.dry_run)
         else:
             update(options.source, options.dry_run)
     except (BadData, KeyError, TypeError) as problem:
