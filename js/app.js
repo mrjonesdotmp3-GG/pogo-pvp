@@ -10,6 +10,12 @@ const state = {
   league: 'all-1500', // Great League
   cup: '',            // last cup picked, so going back to Cups returns to it
   showMore: false,    // top 25 instead of top 10
+  screen: 'iv',       // 'iv' or 'rankings'
+  rankQuery: '',      // what's typed in the Rankings search
+  showAll: false,     // the whole ranking list instead of the top 100
+  page: '',           // id of the Pokemon whose Rankings page is open, or '' for the list
+  fastMove: '',       // fast move picked on that page, to compare charged moves with
+  listScroll: 0,      // where the list was scrolled to, for coming back to it
 };
 
 const MAIN_TABS = { 'all-1500': 'Great', 'all-2500': 'Ultra', 'all-10000': 'Master' };
@@ -23,12 +29,17 @@ const TYPE_COLORS = {
 const DARK_TEXT = ['electric', 'ice', 'flying', 'steel', 'fairy'];
 
 let pokemon = {};     // every Pokemon, by id
-let leagues = [];     // leagues and cups
+let moves = {};       // every move, by id
+let leagues = [];     // leagues and cups, then past cups
 let searchList = [];  // what the search box looks through
-const ranked = {};    // league id -> the Pokemon in PvPoke's list for it
+const rankings = {};  // league id -> PvPoke's list for it, best first
+const ranked = {};    // league id -> the Pokemon in that list, for quick look-ups
+const failed = new Set();  // leagues whose list didn't load
 
 const $ = (id) => document.getElementById(id);
 const comma = (n) => n.toLocaleString('en-US');
+// "2025-05-22" -> "May 22, 2025". The T12:00 keeps the time zone from moving it a day.
+const longDate = (day) => new Date(`${day}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
 // Makes an element: make('p', 'note', 'Hello') is <p class="note">Hello</p>
 function make(tag, className = '', ...children) {
@@ -50,9 +61,13 @@ async function load(file) {
 async function start() {
   buildIvBars();
   try {
-    const [main, list, status] = await Promise.all([load('pokemon.json'), load('leagues.json'), load('status.json')]);
+    const [main, list, status, history] = await Promise.all([
+      load('pokemon.json'), load('leagues.json'), load('status.json'),
+      load('history/index.json').catch(() => ({})),  // without it there are just no past cups
+    ]);
     pokemon = main.pokemon;
-    leagues = list;
+    moves = main.moves;
+    leagues = [...list, ...pastCups(list, history)];
     buildSearchList();
     buildLeagues();
     const day = new Date(status.updated).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
@@ -64,16 +79,33 @@ async function start() {
   }
 }
 
-// Which Pokemon PvPoke lists for a league. Fetched the first time it's needed.
-async function loadRanked(id) {
-  if (ranked[id]) return;
+// Cups in the history that PvPoke no longer runs. Each opens its newest saved copy.
+function pastCups(current, history) {
+  const now = new Set(current.map((league) => league.id));
+  return Object.entries(history)
+    .filter(([id, cup]) => !now.has(id) && cup.copies && cup.copies.length)
+    .map(([id, cup]) => ({ name: cup.name || id, cup: cup.cup, cp: cup.cp, id, past: cup.copies[cup.copies.length - 1] }))
+    .sort((a, b) => b.past.localeCompare(a.past));  // newest first
+}
+
+// PvPoke's list for a league, fetched the first time it's needed.
+// Past cups were saved without wins and losses, so those are null.
+async function loadRankings(id) {
+  if (rankings[id] || failed.has(id)) return;
+  const league = leagues.find((one) => one.id === id);
   try {
-    const rows = await load(`rankings/${id}.json`);
-    ranked[id] = new Set(rows.map((row) => row.id));
-    if (state.league === id) draw();
+    if (league.past) {
+      const copy = await load(`history/${id}/${league.past}.json`);
+      rankings[id] = copy.rankings.map(([who, score, moveIds]) => ({ id: who, score, moves: moveIds, wins: null, losses: null }));
+    } else {
+      rankings[id] = await load(`rankings/${id}.json`);
+    }
+    ranked[id] = new Set(rankings[id].map((row) => row.id));
   } catch (problem) {
     console.error(problem);  // the IV ranks still work without it
+    failed.add(id);
   }
+  if (state.league === id) draw();
 }
 
 /* ------------------------------------------------------------ league */
@@ -82,7 +114,8 @@ const currentLeague = () => leagues.find((league) => league.id === state.league)
 const isCup = (id) => !(id in MAIN_TABS);
 
 function buildLeagues() {
-  const cups = leagues.filter((league) => isCup(league.id));
+  const cups = leagues.filter((league) => isCup(league.id) && !league.past);
+  const past = leagues.filter((league) => league.past);
   state.cup = cups.length ? cups[0].id : '';
 
   const tabs = Object.entries(MAIN_TABS).map(([id, name]) => {
@@ -91,7 +124,7 @@ function buildLeagues() {
     tab.onclick = () => pickLeague(id);
     return tab;
   });
-  if (cups.length) {
+  if (cups.length || past.length) {
     const tab = make('button', '', 'Cups');
     tab.dataset.league = 'cups';
     tab.onclick = () => pickLeague(state.cup);
@@ -99,10 +132,14 @@ function buildLeagues() {
   }
   $('leagues').replaceChildren(...tabs);
 
-  $('cups').replaceChildren(...cups.map((cup) => {
-    const limit = cup.cp === NO_LIMIT ? 'no CP limit' : `${comma(cup.cp)} CP`;
-    return new Option(`${cup.name}, ${limit}`, cup.id);
-  }));
+  const limit = (cup) => (cup.cp === NO_LIMIT ? 'no CP limit' : `${comma(cup.cp)} CP`);
+  const now = make('optgroup');
+  now.label = 'Cups now';
+  now.append(...cups.map((cup) => new Option(`${cup.name}, ${limit(cup)}`, cup.id)));
+  const old = make('optgroup');
+  old.label = 'Past cups, with the date they were saved';
+  old.append(...past.map((cup) => new Option(`${cup.name}, ${limit(cup)}, ${longDate(cup.past)}`, cup.id)));
+  $('cups').replaceChildren(...[now, old].filter((group) => group.children.length));
   $('cups').onchange = (event) => pickLeague(event.target.value);
   pickLeague(state.league);
 }
@@ -114,7 +151,8 @@ function pickLeague(id) {
     tab.setAttribute('aria-pressed', tab.dataset.league === (isCup(id) ? 'cups' : id));
   }
   $('cups').hidden = !isCup(id);
-  loadRanked(id);
+  $('cups').value = state.cup;
+  loadRankings(id);
   draw();
 }
 
@@ -279,8 +317,14 @@ function rowNote(id, league) {
   return list && special && !list.has(id) ? 'Not in PvPoke’s list' : '';
 }
 
+// Draws whichever screen is showing. rankings.js has the Rankings one.
 function draw() {
   if (!leagues.length) return;
+  if (state.screen === 'rankings') drawRankings();
+  else drawIvCheck();
+}
+
+function drawIvCheck() {
   $('clear').hidden = !state.pokemon && !$('find').value;
   if (!state.pokemon) {
     $('results').replaceChildren(make('p', 'card note', 'Search for a Pokémon to see how its IVs rank.'));
@@ -326,18 +370,22 @@ function drawFamily(family, shown, league, cap) {
   return card;
 }
 
+const typeName = (type) => type[0].toUpperCase() + type.slice(1);
+
+// A coloured label with a type's name in it.
+function typeChip(type) {
+  const chip = make('span', 'type', typeName(type));
+  chip.style.background = TYPE_COLORS[type];
+  if (DARK_TEXT.includes(type)) chip.style.color = '#14202E';
+  return chip;
+}
+
 function drawStats(id, cap) {
   const p = pokemon[id];
   const mine = IV.find(p.stats, cap, state.ivs);
   const atLevel = IV.statsAt(p.stats, state.ivs, mine.level);
 
-  const title = make('div', 'title', make('h2', '', `${p.name} stats`));
-  for (const type of p.types) {
-    const chip = make('span', 'type', type[0].toUpperCase() + type.slice(1));
-    chip.style.background = TYPE_COLORS[type];
-    if (DARK_TEXT.includes(type)) chip.style.color = '#14202E';
-    title.append(chip);
-  }
+  const title = make('div', 'title', make('h2', '', `${p.name} stats`), ...p.types.map(typeChip));
   const card = make('div', 'card stats', title, make('div', 'stat head',
     make('span'), make('span', 'right', 'Base'), make('span', 'right', 'With IVs'), make('span', 'right', `At Lv ${mine.level}`)));
 
@@ -368,4 +416,5 @@ function drawSpreads(id, cap) {
   return card;
 }
 
-start();
+// Waits for every script on the page, so rankings.js is ready before anything draws.
+document.addEventListener('DOMContentLoaded', start);

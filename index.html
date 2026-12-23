@@ -14,7 +14,8 @@
     <div id="leagues" class="tabs" role="group" aria-label="League"></div>
     <select id="cups" aria-label="Cup" hidden></select>
 
-    <!-- Search -->
+    <!-- IV check screen -->
+    <section id="iv-tab">
     <div class="search">
       <label for="find">Pokémon, with IVs if you like</label>
       <div class="search-box">
@@ -30,6 +31,21 @@
 
     <!-- Results, filled in by app.js -->
     <div id="results"><p class="card note">Loading Pokémon…</p></div>
+    </section>
+
+    <!-- Rankings screen, filled in by rankings.js -->
+    <section id="rank-tab" hidden>
+      <div id="rank-list">
+        <div class="search">
+          <label id="rank-label" for="rank-find">Search rankings</label>
+          <input id="rank-find" type="text" placeholder="kingambit" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        </div>
+        <p id="past-note" class="warning" hidden></p>
+        <div id="ranks"></div>
+        <p class="small">* needs an Elite TM or an event. † can’t be taught with a TM.</p>
+      </div>
+      <div id="rank-page" hidden></div>
+    </section>
 
     <footer>
       Data from <a href="https://pvpoke.com">PvPoke</a><span id="updated"></span>.
@@ -37,7 +53,13 @@
     </footer>
   </main>
 
+  <nav id="screens" class="screens" aria-label="Screen">
+    <button type="button" data-screen="iv" aria-pressed="true">IV check</button>
+    <button type="button" data-screen="rankings" aria-pressed="false">Rankings</button>
+  </nav>
+
   <script src="js/iv.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/rankings.js"></script>
 </body>
 </html>

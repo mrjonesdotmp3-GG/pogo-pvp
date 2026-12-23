@@ -2,6 +2,47 @@
 
 What changed, why, and what to look at. Newest first.
 
+## December 23, 2026: Rankings tab (step 4)
+
+**What changed**
+
+- Two buttons at the bottom of the screen switch between IV check and Rankings, like the mockup.
+- `js/rankings.js` is the Rankings screen: PvPoke's list for the chosen league with a search box, and a page for each Pokémon.
+- A Pokémon's page shows its PvP rank and score, best moves, every fast and charged move, Elite TM and "No TM" labels, move counts, who it beats and loses to, and your own IV rank for your current IVs.
+- Past cups are in the Cups drop-down, under "Past cups", with the date each was saved.
+- `js/app.js` now loads the rankings for both screens, so each league's file is downloaded once.
+
+**Why it's done this way**
+
+- Rankings has its own file, like the IV math, so each file stays about one thing.
+- The list shows the top 100, with "Show all" below. Great League has 1,157 Pokémon, and drawing them all on every keystroke would be slow on a phone. A search always looks through the whole list.
+- A rank is the Pokémon's place in PvPoke's full list, so searching doesn't renumber it.
+- Damage includes the 1.2× bonus when a move matches the Pokémon's type, as the mockup did. A note on the page says so. The shadow attack bonus is not included.
+- Move counts are energy needed ÷ energy per fast move, rounded up. That is the first charged move's count, and later ones can come a move sooner from leftover energy.
+- Past cups were saved without wins and losses, so their pages say so instead of leaving a gap.
+
+**Left for step 5 (linking)**
+
+- Tapping a Pokémon opens its page but doesn't yet pick it on IV check, and IV check doesn't yet open Rankings on its page.
+- The IV line on the page isn't a button yet, and there's no battle simulator button yet.
+- "Back to all rankings" is already there, because a page needs a way back.
+
+**Tested**
+
+- In headless Microsoft Edge at iPhone width, with a test page kept outside the project: 92 checks, all passed, with no errors in the page.
+- Every row of the Great League list matched the data file: order, name and score.
+- All 33 leagues and cups loaded, 14 current and 19 past, and every Pokémon page in each opened without a problem: 17,146 pages.
+- Kingambit's page: rank, best moves, move lists, move counts and wins and losses matched the data. Tapping another fast move updates the counts.
+- A Pokémon missing from a list shows "–" and says it isn't in PvPoke's rankings.
+- IV check still works, also with a past cup picked.
+- Not tested on a real iPhone, and the rankings weren't compared with pvpoke.com again (that was done for the data in step 2).
+
+**Worth a look**
+
+- Whether 100 rows before "Show all" feels right.
+- The layout of the move tables on your phone, since the columns are tight at iPhone width.
+- Damage with the type bonus: keep it, or show the move's plain power like PvPoke's move list?
+
 ## December 23, 2026: IV check tab (step 3)
 
 **What changed**

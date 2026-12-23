@@ -1,0 +1,263 @@
+/*
+  rankings.js - the Rankings screen: PvPoke's list for the chosen league, and a
+  page for each Pokemon with its rank, moves, wins and losses.
+
+  It uses what app.js sets up: state, pokemon, moves, leagues, rankings, make()
+  and draw(). Like the IV check, it rebuilds itself from state on every change.
+*/
+const LIST_LENGTH = 100;  // rows shown before "Show all"
+const SAME_TYPE = 1.2;    // the game's bonus when a move's type matches the Pokemon's
+
+const nameOf = (id) => (pokemon[id] ? pokemon[id].name : id);  // the id, if PvPoke's data has no name for it
+const moveName = (id) => (moves[id] ? moves[id].name : id);
+
+// Elite TM moves get a *, moves no TM can teach get a †, like PvPoke shows them.
+function moveMark(who, id) {
+  const p = pokemon[who];
+  if (p && p.elite.includes(id)) return '*';
+  if (p && p.legacy.includes(id)) return '†';
+  return '';
+}
+
+/* ------------------------------------------------------------ switching screens */
+
+function pickScreen(name) {
+  state.screen = name;
+  for (const button of $('screens').children) button.setAttribute('aria-pressed', button.dataset.screen === name);
+  $('iv-tab').hidden = name !== 'iv';
+  $('rank-tab').hidden = name !== 'rankings';
+  draw();
+  window.scrollTo(0, 0);
+}
+
+function openPage(id) {
+  state.listScroll = window.scrollY;
+  state.page = id;
+  state.fastMove = '';
+  draw();
+  window.scrollTo(0, 0);
+}
+
+function closePage() {
+  state.page = '';
+  draw();
+  window.scrollTo(0, state.listScroll);
+}
+
+$('screens').onclick = (event) => {
+  const button = event.target.closest('button');
+  if (button) pickScreen(button.dataset.screen);
+};
+$('rank-find').oninput = (event) => {
+  state.rankQuery = event.target.value;
+  draw();
+};
+$('rank-find').onkeydown = (event) => {
+  if (event.key === 'Enter') event.target.blur();  // closes the iPhone keyboard
+};
+
+/* ------------------------------------------------------------ drawing */
+
+function drawRankings() {
+  const league = currentLeague();
+  $('rank-list').hidden = Boolean(state.page);
+  $('rank-page').hidden = !state.page;
+  if (state.page) drawPage(league);
+  else drawList(league);
+}
+
+// A short note, shown in place of the list or a part of a page.
+const notice = (text) => make('p', 'card note', text);
+
+function drawList(league) {
+  $('rank-label').textContent = `Search ${league.name} rankings`;
+  $('past-note').hidden = !league.past;
+  if (league.past) $('past-note').textContent = `A past cup. This is PvPoke’s ranking as it was on ${longDate(league.past)}.`;
+
+  const rows = rankings[league.id];
+  if (!rows) {
+    const text = failed.has(league.id) ? 'These rankings didn’t load. Check your connection and reload the page.' : 'Loading rankings…';
+    $('ranks').replaceChildren(notice(text));
+    return;
+  }
+
+  // Rank is the place in PvPoke's list, so it's worked out before searching.
+  const typed = simplify(state.rankQuery);
+  const parts = typed ? typed.split(' ') : [];
+  const hits = rows
+    .map((row, i) => ({ row, rank: i + 1 }))
+    .filter(({ row }) => parts.every((part) => simplify(nameOf(row.id)).includes(part)));
+
+  if (!hits.length) {
+    $('ranks').replaceChildren(notice(`No Pokémon in the ${league.name} rankings matches that.`));
+    return;
+  }
+  const shown = state.showAll || typed ? hits : hits.slice(0, LIST_LENGTH);
+  const card = make('div', 'card', ...shown.map(({ row, rank }) => listRow(row, rank)));
+  if (shown.length < hits.length) {
+    const more = make('button', 'more', `Show all ${comma(hits.length)}`);
+    more.onclick = () => { state.showAll = true; draw(); };
+    card.append(more);
+  }
+  $('ranks').replaceChildren(card);
+}
+
+function listRow(row, rank) {
+  const types = make('span', 'types');
+  for (const type of pokemon[row.id] ? pokemon[row.id].types : []) {
+    const dot = make('span', 'dot');
+    dot.style.background = TYPE_COLORS[type];
+    dot.setAttribute('aria-hidden', 'true');
+    types.append(dot, make('span', '', typeName(type)));
+  }
+  const moveList = row.moves.map((id) => moveName(id) + moveMark(row.id, id)).join(', ');
+  const button = make('button', 'rank-row',
+    make('span', 'num', `#${comma(rank)}`),
+    make('span', '', make('span', 'name', nameOf(row.id)), types, make('span', 'moves', moveList)),
+    make('span', 'score', String(row.score)));
+  button.onclick = () => openPage(row.id);
+  return button;
+}
+
+/* ------------------------------------------------------------ a Pokemon's page */
+
+function drawPage(league) {
+  const id = state.page;
+  const p = pokemon[id];
+  const rows = rankings[league.id];
+  const at = rows ? rows.findIndex((row) => row.id === id) : -1;
+  const entry = at >= 0 ? rows[at] : null;
+
+  const back = make('button', 'back', '‹ Back to all rankings');
+  back.onclick = closePage;
+  const parts = [make('div', 'page-head', back, make('h1', '', nameOf(id)), make('div', 'chips', ...(p ? p.types.map(typeChip) : [])))];
+
+  parts.push(drawRank(league, rows, at, entry));
+  if (!p) {
+    parts.push(notice('PvPoke’s data has no stats or moves for this Pokémon.'));
+  } else {
+    parts.push(drawMyIvs(id, league));
+    const fast = drawFastMoves(id, entry);
+    parts.push(fast.card, drawChargedMoves(id, entry, fast.picked));
+    parts.push(make('p', 'small', `Damage includes the ×${SAME_TYPE} bonus for moves that match ${p.name}’s type.`));
+  }
+  parts.push(drawMatchups(league, rows, entry));
+  $('rank-page').replaceChildren(...parts);
+}
+
+function drawRank(league, rows, at, entry) {
+  let rank = '…';
+  let score = '…';
+  let missing = '';
+  if (failed.has(league.id)) {
+    rank = score = '–';
+    missing = 'These rankings didn’t load. Check your connection and reload the page.';
+  } else if (rows && !entry) {
+    rank = score = '–';
+    missing = `Not in PvPoke’s ${league.name} rankings. It may not be allowed in this league, or PvPoke may not rank it.`;
+  } else if (entry) {
+    rank = `#${comma(at + 1)}`;
+    score = String(entry.score);
+  }
+
+  const card = make('div', 'card pvp', make('div', 'pvp-top',
+    make('div', '', make('div', 'label', `PvP rank, ${league.name}`), make('div', 'big', rank)),
+    make('div', 'right', make('div', 'label', 'Score out of 100'), make('div', 'mid', score))));
+  if (missing) card.append(make('p', 'warning', missing));
+
+  if (entry) {
+    const best = make('div', 'best', make('div', 'label', 'Best moves'),
+      make('div', 'best-moves', entry.moves.map(moveName).join(', ')));
+    const elite = entry.moves.filter((move) => moveMark(entry.id, move) === '*').map(moveName);
+    const never = entry.moves.filter((move) => moveMark(entry.id, move) === '†').map(moveName);
+    const notes = [];
+    if (elite.length) notes.push(`${elite.join(' and ')} ${elite.length > 1 ? 'need' : 'needs'} an Elite TM or an event.`);
+    if (never.length) notes.push(`${never.join(' and ')} can’t be taught with a TM.`);
+    if (notes.length) best.append(make('p', 'tm-note', notes.join(' ')));
+    card.append(best);
+  }
+  return card;
+}
+
+// Your own IV rank in this league, from the IVs set on the IV check screen.
+function drawMyIvs(id, league) {
+  const cap = league.cp === NO_LIMIT ? Infinity : league.cp;
+  const weak = tooWeak(id, league);
+  let text = `${state.ivs.join(' / ')} is ${weak}`;
+  if (!weak) {
+    const mine = IV.find(pokemon[id].stats, cap, state.ivs);
+    text = `${state.ivs.join(' / ')} is IV rank #${comma(mine.rank)}, level ${mine.level}, ${comma(mine.cp)} CP`;
+  }
+  return make('div', 'card mine-iv', make('div', 'label', 'Your IVs, from IV check'), make('div', 'mine-text', text));
+}
+
+// The moves it can learn, plus any in PvPoke's best set that the list leaves out.
+function moveList(listed, best) {
+  return [...new Set([...best, ...listed])];
+}
+
+const swatch = (type, height) => {
+  const bar = make('span', 'swatch');
+  bar.style.background = TYPE_COLORS[type] || '#8495A8';
+  bar.style.height = `${height}px`;
+  bar.setAttribute('aria-hidden', 'true');
+  return bar;
+};
+
+function damage(id, move) {
+  const bonus = pokemon[id].types.includes(move.type) ? SAME_TYPE : 1;
+  return String(Math.round(move.power * bonus * 10) / 10);
+}
+
+// A small label for moves that need an Elite TM or can't be taught at all.
+function tmLabel(id, move) {
+  const mark = moveMark(id, move);
+  return mark === '*' ? make('span', 'tm', 'Elite TM') : mark === '†' ? make('span', 'tm', 'No TM') : '';
+}
+
+function drawFastMoves(id, entry) {
+  const list = moveList(pokemon[id].fast, entry ? entry.moves.slice(0, 1) : []);
+  const picked = list.includes(state.fastMove) ? state.fastMove : list[0];
+
+  const card = make('div', 'card moves', make('h2', '', 'Fast moves'), make('div', 'move head',
+    make('span', '', 'Tap to compare'), make('span', 'right', 'Damage'), make('span', 'right', 'Energy'), make('span', 'right', 'Turns')));
+  for (const moveId of list) {
+    const move = moves[moveId];
+    const name = make('span', 'what', swatch(move && move.type, 24), make('span', '', make('b', '', moveName(moveId)), tmLabel(id, moveId)));
+    const row = make('button', 'move', name,
+      make('span', 'right', move ? damage(id, move) : '–'),
+      make('span', 'right', move ? String(move.gain) : '–'),
+      make('span', 'right', move ? String(move.turns) : '–'));
+    row.setAttribute('aria-pressed', moveId === picked);
+    row.onclick = () => { state.fastMove = moveId; draw(); };
+    card.append(row);
+  }
+  return { card, picked };
+}
+
+function drawChargedMoves(id, entry, fastId) {
+  const fast = moves[fastId];
+  const list = moveList(pokemon[id].charged, entry ? entry.moves.slice(1) : []);
+
+  const card = make('div', 'card moves', make('h2', '', 'Charged moves'), make('div', 'move head',
+    make('span', '', `With ${moveName(fastId)}`), make('span', 'right', 'Damage'), make('span', 'right', 'Energy'), make('span', 'right', 'Fast moves')));
+  for (const moveId of list) {
+    const move = moves[moveId];
+    const kind = make('span', 'small', move ? typeName(move.type) : 'No move data', tmLabel(id, moveId));
+    // How many fast moves it takes to have enough energy for this charged move.
+    const count = move && fast && fast.gain > 0 ? String(Math.ceil(move.energy / fast.gain)) : '–';
+    card.append(make('div', 'move charged',
+      make('span', 'what', swatch(move && move.type, 32), make('span', '', make('b', 'block', moveName(moveId)), kind)),
+      make('span', 'right', move ? damage(id, move) : '–'),
+      make('span', 'right', move ? String(move.energy) : '–'),
+      make('b', 'right', count)));
+  }
+  return card;
+}
+
+function drawMatchups(league, rows, entry) {
+  if (!entry) return '';
+  if (!entry.wins) return notice('Key wins and losses weren’t saved for past cups.');
+  const column = (title, list) => make('div', '', make('h2', '', title), ...list.map(([who]) => make('div', 'versus', nameOf(who))));
+  return make('div', 'card matchups', column('Beats', entry.wins), column('Loses to', entry.losses));
+}
