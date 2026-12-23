@@ -138,7 +138,7 @@ h1 { margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; }
 .mine-text { font-size: 17px; line-height: 23px; font-weight: 600; }
 
 .moves h2 { padding: 12px 12px 2px; }
-.move { display: grid; grid-template-columns: minmax(0, 1fr) 62px 56px 62px; align-items: center; width: 100%; min-height: 48px; padding: 0 12px; border-top: 1px solid var(--line); text-align: left; }
+.move { display: grid; grid-template-columns: minmax(0, 1fr) 62px 56px 70px; column-gap: 6px; align-items: center; width: 100%; min-height: 48px; padding: 0 12px; border-top: 1px solid var(--line); text-align: left; }
 .move.head { min-height: 0; padding: 4px 12px 6px; border: 0; align-items: end; font-size: 14px; line-height: 17px; font-weight: 500; color: var(--soft); }
 .move.charged { min-height: 54px; }
 button.move[aria-pressed="true"] { background: var(--picked); }
@@ -151,3 +151,6 @@ button.move[aria-pressed="true"] { background: var(--picked); }
 .matchups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 12px; }
 .matchups h2 { padding-bottom: 6px; }
 .versus { padding: 7px 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 20px; }
+.shadow { display: flex; align-items: center; gap: 8px; align-self: flex-start; min-height: 44px; margin-top: 6px; font-weight: 600; cursor: pointer; }
+.shadow input { width: 22px; height: 22px; margin: 0; accent-color: var(--blue); }
+.nowrap { white-space: nowrap; }

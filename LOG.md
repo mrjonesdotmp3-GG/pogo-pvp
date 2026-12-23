@@ -2,6 +2,26 @@
 
 What changed, why, and what to look at. Newest first.
 
+## December 23, 2026: Shadow checkbox and full move counts (step 4, after review)
+
+**What changed**
+
+- A Pokémon's page has a "Shadow" checkbox when PvPoke has both forms. Ticking it switches to the shadow form.
+- Damage on a shadow form includes the ×1.2 shadow attack bonus, on top of the ×1.2 bonus for moves that match the Pokémon's type.
+- Move counts now show three uses in a row, like "7-6-6", and they also show next to the best moves.
+
+**Why it's done this way**
+
+- PvPoke ranks shadow and normal forms separately, so the checkbox switches between the two and doesn't just change the damage. The rank, score and best moves stay right for the form you're looking at.
+- In "7-6-6", the 1st Stone Edge takes 7 fast moves. Energy left over carries into the 2nd and 3rd uses, so those can take fewer. Energy stops at 100, as in the game.
+
+**Tested**
+
+- Headless Edge at iPhone width: 100 checks, all passed. That's the 92 from before plus 8 new ones.
+- Every charged move's counts on Kingambit's page matched a separate calculation in the test.
+- Quagsire: ticking Shadow opens Quagsire (Shadow) at its real rank (#4), and Mud Shot damage goes from 3.6 to 4.3 (3 × 1.2 × 1.2). Unticking goes back. Melmetal, which has no shadow form, has no checkbox.
+- Not tested on a real iPhone.
+
 ## December 23, 2026: Rankings tab (step 4)
 
 **What changed**

@@ -7,6 +7,9 @@
 */
 const LIST_LENGTH = 100;  // rows shown before "Show all"
 const SAME_TYPE = 1.2;    // the game's bonus when a move's type matches the Pokemon's
+const SHADOW = 1.2;       // a shadow Pokemon's attack bonus
+const MAX_ENERGY = 100;   // a Pokemon can't store more energy than this
+const isShadow = (id) => id.endsWith('_shadow');
 
 const nameOf = (id) => (pokemon[id] ? pokemon[id].name : id);  // the id, if PvPoke's data has no name for it
 const moveName = (id) => (moves[id] ? moves[id].name : id);
@@ -130,7 +133,10 @@ function drawPage(league) {
 
   const back = make('button', 'back', '‹ Back to all rankings');
   back.onclick = closePage;
-  const parts = [make('div', 'page-head', back, make('h1', '', nameOf(id)), make('div', 'chips', ...(p ? p.types.map(typeChip) : [])))];
+  const head = make('div', 'page-head', back, make('h1', '', nameOf(id)), make('div', 'chips', ...(p ? p.types.map(typeChip) : [])));
+  const toggle = shadowToggle(id);
+  if (toggle) head.append(toggle);
+  const parts = [head];
 
   parts.push(drawRank(league, rows, at, entry));
   if (!p) {
@@ -139,7 +145,9 @@ function drawPage(league) {
     parts.push(drawMyIvs(id, league));
     const fast = drawFastMoves(id, entry);
     parts.push(fast.card, drawChargedMoves(id, entry, fast.picked));
-    parts.push(make('p', 'small', `Damage includes the ×${SAME_TYPE} bonus for moves that match ${p.name}’s type.`));
+    const shadowNote = isShadow(id) ? `, and the ×${SHADOW} shadow attack bonus` : '';
+    parts.push(make('p', 'small', `Damage includes the ×${SAME_TYPE} bonus for moves that match ${p.name}’s type${shadowNote}. `
+      + 'Fast moves is how many it takes to reach the 1st, 2nd and 3rd charged move in a row, as leftover energy carries over.'));
   }
   parts.push(drawMatchups(league, rows, entry));
   $('rank-page').replaceChildren(...parts);
@@ -167,7 +175,7 @@ function drawRank(league, rows, at, entry) {
 
   if (entry) {
     const best = make('div', 'best', make('div', 'label', 'Best moves'),
-      make('div', 'best-moves', entry.moves.map(moveName).join(', ')));
+      make('div', 'best-moves', ...bestMoves(entry)));
     const elite = entry.moves.filter((move) => moveMark(entry.id, move) === '*').map(moveName);
     const never = entry.moves.filter((move) => moveMark(entry.id, move) === '†').map(moveName);
     const notes = [];
@@ -205,8 +213,9 @@ const swatch = (type, height) => {
 };
 
 function damage(id, move) {
-  const bonus = pokemon[id].types.includes(move.type) ? SAME_TYPE : 1;
-  return String(Math.round(move.power * bonus * 10) / 10);
+  const sameType = pokemon[id].types.includes(move.type) ? SAME_TYPE : 1;
+  const shadow = isShadow(id) ? SHADOW : 1;
+  return String(Math.round(move.power * sameType * shadow * 10) / 10);
 }
 
 // A small label for moves that need an Elite TM or can't be taught at all.
@@ -245,7 +254,7 @@ function drawChargedMoves(id, entry, fastId) {
     const move = moves[moveId];
     const kind = make('span', 'small', move ? typeName(move.type) : 'No move data', tmLabel(id, moveId));
     // How many fast moves it takes to have enough energy for this charged move.
-    const count = move && fast && fast.gain > 0 ? String(Math.ceil(move.energy / fast.gain)) : '–';
+    const count = move && fast ? moveCounts(fast, move) : '–';
     card.append(make('div', 'move charged',
       make('span', 'what', swatch(move && move.type, 32), make('span', '', make('b', 'block', moveName(moveId)), kind)),
       make('span', 'right', move ? damage(id, move) : '–'),
@@ -260,4 +269,49 @@ function drawMatchups(league, rows, entry) {
   if (!entry.wins) return notice('Key wins and losses weren’t saved for past cups.');
   const column = (title, list) => make('div', '', make('h2', '', title), ...list.map(([who]) => make('div', 'versus', nameOf(who))));
   return make('div', 'card matchups', column('Beats', entry.wins), column('Loses to', entry.losses));
+}
+
+/* ------------------------------------------------------------ shadow and move counts */
+
+// A checkbox that switches between the normal and shadow form. PvPoke ranks
+// them separately, so the rank, score and best moves change with it.
+// Only shown when both forms are in PvPoke's data.
+function shadowToggle(id) {
+  const normal = id.replace(/_shadow$/, '');
+  const shadow = `${normal}_shadow`;
+  if (!pokemon[normal] || !pokemon[shadow]) return null;
+  const box = make('input');
+  box.type = 'checkbox';
+  box.checked = isShadow(id);
+  box.onchange = () => { state.page = box.checked ? shadow : normal; draw(); };
+  return make('label', 'shadow', box, 'Shadow');
+}
+
+// Fast moves needed for the 1st, 2nd and 3rd use of a charged move in a row,
+// e.g. "5-5-4". Energy left over from one use counts towards the next.
+function moveCounts(fast, charged) {
+  if (!(fast.gain > 0) || !(charged.energy > 0)) return '–';
+  const counts = [];
+  let energy = 0;
+  for (let use = 0; use < 3; use++) {
+    let count = 0;
+    while (energy < charged.energy) {
+      energy = Math.min(MAX_ENERGY, energy + fast.gain);
+      count++;
+    }
+    energy -= charged.energy;
+    counts.push(count);
+  }
+  return counts.join('-');
+}
+
+// "Low Kick, Kowtow Cleave 5-5-4, Iron Head 7-6-6", as pieces to put on the page.
+// The counts use the best fast move.
+function bestMoves(entry) {
+  const [fastId, ...chargedIds] = entry.moves;
+  const fast = moves[fastId];
+  const withCount = (id) => (fast && moves[id] ? `${moveName(id)} ${moveCounts(fast, moves[id])}` : moveName(id));
+  // Each move in its own span that doesn't wrap, so "7-6-6" never splits over two lines.
+  const items = [moveName(fastId), ...chargedIds.map(withCount)].map((text) => make('span', 'nowrap', text));
+  return items.flatMap((item, i) => (i ? [', ', item] : [item]));
 }
