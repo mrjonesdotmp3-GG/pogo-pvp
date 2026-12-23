@@ -2,6 +2,24 @@
 
 What changed, why, and what to look at. Newest first.
 
+## December 23, 2026: Shadow raids apart, and raid dates
+
+**What changed**
+
+- Raids now come in two groups: "Raids", then "Shadow raids", each split by tier. Shadow bosses usually stay about a month while the others change weekly, so they're easier to read apart.
+- A boss with a listed rotation shows when it leaves, like "Until Tue, Dec 29, 10:00 PM", and its next Raid Hour.
+- A new "Coming up" list at the bottom shows upcoming raid rotations, Raid Hours and Raid Days with their dates. Each one links to Leek Duck.
+
+**Why it's done this way**
+
+- ScrapedDuck's raid list has no dates. The dates come from the "Raid Battles" events in its events list, matched to bosses by name. A shadow event lists "Dialga" for Shadow Dialga, so the match adds "Shadow" for those.
+- 1-star and 3-star bosses have no event on Leek Duck, so they show no dates rather than a guess.
+
+**Tested**
+
+- 13 checks in headless Edge, all passed, with today's data. Lugia, Mega Glalie and Shadow Dialga show the right end dates, and a 1-star boss shows none.
+- Not tested: a real iPhone.
+
 ## December 23, 2026: Events tab (step 8)
 
 **What changed**

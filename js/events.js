@@ -116,7 +116,7 @@ function eventCard(event, now) {
 // "Ends in 2d 4h · Sat, Dec 27, 5:00 PM", or when it starts if it hasn't yet.
 function eventTime(event, now) {
   if (!event.from && !event.to) return 'No dates listed';
-  const time = (date) => date.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const time = dayTime;
   if (event.from && event.from > now) return `Starts in ${countdown(event.from - now)} · ${time(event.from)}`;
   if (event.to) return `Ends in ${countdown(event.to - now)} · ${time(event.to)}`;
   return `Started ${time(event.from)}`;
@@ -164,19 +164,33 @@ function eventDetails(event) {
 
 /* ------------------------------------------------------------ raids */
 
+// Regular raids first, then shadow raids. Shadow bosses usually stay for about
+// a month while the others change weekly, so they're easier to read apart.
 function drawRaids() {
+  if (!happenings.raids.length) return [make('p', 'card note', 'No raid bosses are listed right now.')];
+  const isShadowBoss = (boss) => /^shadow\s/i.test(boss.name);
+  const regular = happenings.raids.filter((boss) => !isShadowBoss(boss));
+  const shadow = happenings.raids.filter(isShadowBoss);
+
+  const parts = [];
+  if (regular.length) parts.push(make('h2', 'group', 'Raids'), ...tierCards(regular));
+  if (shadow.length) parts.push(make('h2', 'group', 'Shadow raids'), ...tierCards(shadow));
+  const coming = comingRaids();
+  if (coming.length) parts.push(make('h2', 'group', 'Coming up'), make('div', 'card', ...coming));
+  parts.push(make('p', 'small', 'Catch CP is for level 20, or level 25 when weather boosted. ✦ can be shiny. '
+    + 'PvP ranks are for the Pokémon you catch: a Mega boss is caught in its normal form. Tap a boss with ranks to open its Rankings page.'));
+  return parts;
+}
+
+// One card per tier, in the order Leek Duck lists them.
+function tierCards(bosses) {
   const tiers = [];
-  for (const boss of happenings.raids) {
+  for (const boss of bosses) {
     let tier = tiers.find((one) => one.name === boss.tier);
     if (!tier) tiers.push(tier = { name: boss.tier, bosses: [] });
     tier.bosses.push(boss);
   }
-  if (!tiers.length) return [make('p', 'card note', 'No raid bosses are listed right now.')];
-  const parts = tiers.map((tier) => make('div', 'card',
-    make('h2', 'tier', tier.name), ...tier.bosses.map(raidRow)));
-  parts.push(make('p', 'small', 'Catch CP is for level 20, or level 25 when weather boosted. ✦ can be shiny. '
-    + 'PvP ranks are for the Pokémon you catch: a Mega boss is caught in its normal form. Tap a boss with ranks to open its Rankings page.'));
-  return parts;
+  return tiers.map((tier) => make('div', 'card', make('h2', 'tier', tier.name), ...tier.bosses.map(raidRow)));
 }
 
 function raidRow(boss) {
@@ -195,6 +209,8 @@ function raidRow(boss) {
     make('span', 'chips', ...(boss.types || []).map((type) => typeChip(type.name))),
     make('span', 'small block', `Catch CP ${range(cp.normal)}, boosted ${range(cp.boosted)}`),
     make('span', 'small block', weather ? `Boosted by ${weather}` : ''));
+  const dates = raidDates(boss.name);
+  if (dates) info.append(make('span', 'small block raid-dates', dates));
   if (id) info.append(make('span', 'small block pvp-ranks', pvpRanks(id)));
 
   const row = make(id ? 'button' : 'div', 'raid', picture, info, id ? make('span', 'arrow', '›') : '');
@@ -242,4 +258,64 @@ function raidNames() {
 function openRankings(id) {
   pickScreen('rankings');
   openPage(id);
+}
+
+/* ------------------------------------------------------------ raid dates */
+
+// Leek Duck's raid list has no dates, but its events list has a "Raid Battles"
+// event for each 5-star, Mega and shadow legendary rotation, with dates.
+// 1-star and 3-star bosses have no event, so they show no dates.
+const RAID_RUNS = ['raid-battles', 'elite-raids', 'raid-weekend'];
+const RAID_TIMES = [...RAID_RUNS, 'raid-hour', 'raid-day'];
+
+// The bosses an event is for. Shadow events list "Dialga" for Shadow Dialga.
+function eventBosses(event) {
+  const bosses = ((event.extraData || {}).raidbattles || {}).bosses || [];
+  const shadow = /^shadow\s/i.test(event.name);
+  return bosses.map((boss) => simplify((shadow ? 'Shadow ' : '') + boss.name));
+}
+
+// "Until Mon, Dec 29, 10:00 PM · Raid Hour Wed, Dec 23, 6:00 PM", or '' if none is listed.
+function raidDates(name) {
+  const now = new Date();
+  const who = simplify(name);
+  const live = happenings.events.filter((event) => event.end && when(event.end) > now);
+  const run = live.find((event) => RAID_RUNS.includes(event.eventType) && eventBosses(event).includes(who)
+    && (!event.start || when(event.start) <= now));
+  // Raid Hours list no bosses, so they're matched by name, like "Lugia Raid Hour".
+  const hour = live.filter((event) => event.eventType === 'raid-hour' && simplify(event.name).split(' raid hour')[0] === who)
+    .sort((a, b) => when(a.start) - when(b.start))[0];
+  const parts = [];
+  if (run) parts.push(`Until ${dayTime(when(run.end))}`);
+  if (hour) parts.push(`Raid Hour ${dayTime(when(hour.start))}`);
+  return parts.join(' · ');
+}
+
+// Raid rotations, Raid Hours and Raid Days that haven't started, soonest first.
+function comingRaids() {
+  const now = new Date();
+  return happenings.events
+    .filter((event) => RAID_TIMES.includes(event.eventType) && event.start && when(event.start) > now)
+    .sort((a, b) => when(a.start) - when(b.start))
+    .map((event) => {
+      const kind = make('span', 'event-kind', event.heading);
+      kind.style.color = EVENT_COLORS[event.eventType] || '#475569';
+      const row = make('a', 'coming', kind, make('b', 'block', event.name), make('span', 'small block', span(when(event.start), when(event.end))));
+      row.href = event.link;
+      row.target = '_blank';
+      row.rel = 'noopener';
+      return row;
+    });
+}
+
+const dayTime = (date) => date.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+// "Wed, Dec 30, 6:00 PM – 7:00 PM" within a day, "Tue, Dec 30 – Mon, Jan 5" across days.
+function span(from, to) {
+  if (!to) return dayTime(from);
+  if (from.toDateString() === to.toDateString()) {
+    return `${dayTime(from)} – ${to.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+  }
+  const day = (date) => date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  return `${day(from)} – ${day(to)}`;
 }
