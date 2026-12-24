@@ -2,6 +2,15 @@
 
 What changed, why, and what to look at. Newest first.
 
+## December 23, 2026: Handoff and rule updates
+
+**What changed**
+
+- `handoff.md` sums up the project for a fresh session: what's built, where each piece lives, the decisions made, and what didn't work.
+- `CLAUDE.md` has two new settled decisions (events from ScrapedDuck, team builder as a link to PvPoke) and a testing note: anything with a service worker must be tested in real time.
+
+No app code changed.
+
 ## December 23, 2026: Faster pictures
 
 **What changed**

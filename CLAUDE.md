@@ -63,6 +63,8 @@ Do not reopen these unless the owner asks or something makes one unworkable.
 - The selected Pokémon, IVs and league carry over between the two tabs.
 - The app opens with no Pokémon selected.
 - Every cup PvPoke lists is included, and the list is read from its data, not typed in by hand.
+- Events and raids come from ScrapedDuck, read by the app directly.
+- The team builder is a link to PvPoke's, not built in.
 
 ## Checking the work
 
@@ -72,3 +74,4 @@ Do not reopen these unless the owner asks or something makes one unworkable.
   - Kingambit, Ultra League: 0/15/10, level 26, 2,499 CP
 - Say plainly what was tested and what was not.
 - Testing: there's no Node, so test in headless Edge with a test page kept in the scratchpad, not in the project, and delete it afterward.
+- Anything with a service worker or real waiting must be tested in real time. Edge's virtual-time testing freezes on it.
