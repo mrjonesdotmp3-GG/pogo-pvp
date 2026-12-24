@@ -73,6 +73,12 @@ $('screens').onclick = (event) => {
   const button = event.target.closest('button');
   if (button) pickScreen(button.dataset.screen);
 };
+$('show-counts').checked = state.showCounts;
+$('show-counts').onchange = (event) => {
+  state.showCounts = event.target.checked;
+  remember('showCounts', state.showCounts ? 'on' : 'off');
+  draw();
+};
 $('rank-find').oninput = (event) => {
   state.rankQuery = event.target.value;
   draw();
@@ -135,11 +141,18 @@ function listRow(row, rank) {
     dot.setAttribute('aria-hidden', 'true');
     types.append(dot, make('span', '', typeName(type)));
   }
-  const moveList = row.moves.map((id) => moveName(id) + moveMark(row.id, id)).join(', ');
+  // With counts on: "Mud Shot, Aqua Tail* 4, Stone Edge 9-", counted from the first (fast) move.
+  const fast = moves[row.moves[0]];
+  const withCount = (id, i) => {
+    const text = moveName(id) + moveMark(row.id, id);
+    return state.showCounts && i > 0 && fast && moves[id] ? `${text} ${shortCount(fast, moves[id])}` : text;
+  };
+  const moveList = row.moves.map(withCount).join(', ');
   const button = make('button', 'rank-row',
     make('span', 'num', `#${comma(rank)}`),
+    picture(row.id, 'row-pic'),
     make('span', '', make('span', 'name', nameOf(row.id)), types, make('span', 'moves', moveList)),
-    make('span', 'score', String(row.score)));
+    make('span', `score ${scoreTier(row.score)}`, String(row.score)));
   if (row.id === state.pokemon) button.classList.add('picked');  // the one selected
   button.onclick = () => openPage(row.id);
   return button;
@@ -156,9 +169,13 @@ function drawPage(league) {
 
   const back = make('button', 'back', '‹ Back to all rankings');
   back.onclick = closePage;
-  const head = make('div', 'page-head', back, make('h1', '', nameOf(id)), make('div', 'chips', ...(p ? p.types.map(typeChip) : [])));
+  // A band in the Pokemon's main type colour, with its picture.
+  const band = make('div', 'band', picture(id, 'band-pic'),
+    make('div', '', make('h1', '', nameOf(id)), make('div', 'chips', ...(p ? p.types.map(typeChip) : []))));
+  if (p) band.style.setProperty('--type', TYPE_COLORS[p.types[0]]);
   const toggle = shadowToggle(id);
-  if (toggle) head.append(toggle);
+  if (toggle) band.lastChild.append(toggle);
+  const head = make('div', 'page-head', back, band);
   const parts = [head];
 
   parts.push(drawRank(league, rows, at, entry));
@@ -167,9 +184,9 @@ function drawPage(league) {
   } else {
     parts.push(drawMyIvs(id, league), battleLink(id, league), teamLink(id, league, entry));
     const fast = drawFastMoves(id, entry);
-    parts.push(fast.card, drawChargedMoves(id, entry, fast.picked));
+    parts.push(fast.card, drawChargedMoves(id, entry, fast.picked), drawTiming(fast.picked, rows));
     const shadowNote = isShadow(id) ? `, and the ×${SHADOW} shadow attack bonus` : '';
-    parts.push(make('p', 'small', `Damage includes the ×${SAME_TYPE} bonus for moves that match ${p.name}’s type${shadowNote}. `
+    parts.push(make('p', 'small', `* PvPoke’s recommended moves. Damage includes the ×${SAME_TYPE} bonus for moves that match ${p.name}’s type${shadowNote}. `
       + 'Fast moves is how many it takes to reach the 1st, 2nd, 3rd and 4th charged move in a row, as leftover energy carries over.'));
   }
   parts.push(drawMatchups(league, rows, entry));
@@ -193,7 +210,7 @@ function drawRank(league, rows, at, entry) {
 
   const card = make('div', 'card pvp', make('div', 'pvp-top',
     make('div', '', make('div', 'label', `PvP rank, ${league.name}`), make('div', 'big', rank)),
-    make('div', 'right', make('div', 'label', 'Score out of 100'), make('div', 'mid', score))));
+    make('div', 'right', make('div', 'label', 'Score out of 100'), make('div', `mid ${entry ? scoreTier(entry.score) : ''}`, score))));
   if (missing) card.append(make('p', 'warning', missing));
 
   if (entry) {
@@ -281,6 +298,9 @@ function damage(id, move) {
   return String(Math.round(move.power * sameType * shadow * 10) / 10);
 }
 
+// "*" after the moves in PvPoke's recommended moveset, on a Pokemon's page.
+const recommended = (entry, moveId) => (entry && entry.moves.includes(moveId) ? '*' : '');
+
 // A small label for moves that need an Elite TM or can't be taught at all.
 function tmLabel(id, move) {
   const mark = moveMark(id, move);
@@ -295,7 +315,7 @@ function drawFastMoves(id, entry) {
     make('span', '', 'Tap to compare'), make('span', 'right', 'Damage'), make('span', 'right', 'Energy'), make('span', 'right', 'Turns')));
   for (const moveId of list) {
     const move = moves[moveId];
-    const name = make('span', 'what', swatch(move && move.type, 24), make('span', '', make('b', '', moveName(moveId)), tmLabel(id, moveId)));
+    const name = make('span', 'what', swatch(move && move.type, 24), make('span', '', make('b', '', moveName(moveId) + recommended(entry, moveId)), tmLabel(id, moveId)));
     const row = make('button', 'move', name,
       make('span', 'right', move ? damage(id, move) : '–'),
       make('span', 'right', move ? String(move.gain) : '–'),
@@ -319,7 +339,7 @@ function drawChargedMoves(id, entry, fastId) {
     // How many fast moves it takes to have enough energy for this charged move.
     const count = move && fast ? moveCounts(fast, move) : '–';
     card.append(make('div', 'move charged',
-      make('span', 'what', swatch(move && move.type, 32), make('span', '', make('b', 'block', moveName(moveId)), kind)),
+      make('span', 'what', swatch(move && move.type, 32), make('span', '', make('b', 'block', moveName(moveId) + recommended(entry, moveId)), kind)),
       make('span', 'right', move ? damage(id, move) : '–'),
       make('span', 'right', move ? String(move.energy) : '–'),
       make('b', 'right', count)));
@@ -347,13 +367,28 @@ function shadowToggle(id) {
   box.type = 'checkbox';
   box.checked = isShadow(id);
   box.onchange = () => showPokemon(box.checked ? shadow : normal);
-  return make('label', 'shadow', box, 'Shadow');
+  box.setAttribute('role', 'switch');
+  return make('label', 'switch shadow', box, 'Shadow');
 }
 
 // Fast moves needed for the 1st to 4th use of a charged move in a row,
 // e.g. "5-5-4-5". Energy left over from one use counts towards the next.
 function moveCounts(fast, charged) {
-  if (!(fast.gain > 0) || !(charged.energy > 0)) return '–';
+  const counts = countList(fast, charged);
+  return counts ? counts.join('-') : '–';
+}
+
+// PvPoke's short form for lists: "6" if every use takes 6 fast moves, or
+// "6-" if it changes, as in 6-5-6-5.
+function shortCount(fast, charged) {
+  const counts = countList(fast, charged);
+  if (!counts) return '–';
+  return counts.every((count) => count === counts[0]) ? String(counts[0]) : `${counts[0]}-`;
+}
+
+// The counts as numbers, [6, 5, 6, 5], or null without the energy figures.
+function countList(fast, charged) {
+  if (!(fast.gain > 0) || !(charged.energy > 0)) return null;
   const counts = [];
   let energy = 0;
   for (let use = 0; use < USES; use++) {
@@ -365,5 +400,67 @@ function moveCounts(fast, charged) {
     energy -= charged.energy;
     counts.push(count);
   }
-  return counts.join('-');
+  return counts;
+}
+
+/* ------------------------------------------------------------ move timing */
+
+// When to throw a charged move so the opponent gets no free turn. If you throw
+// in the middle of their fast move, they finish it during your charged move
+// for free. This follows PvPoke's simulator: throw when the opponent's fast
+// move has 1 turn left (2 turns in some match-ups), and don't bother when both
+// moves are the same length, or yours is a whole multiple of theirs.
+function timingTarget(yours, theirs) {
+  if (yours === theirs || (yours % theirs === 0 && yours > theirs)) return 0;
+  if (yours >= 4 || (yours >= 3 && theirs === 5) || (yours === 2 && theirs === 4)) return 2;
+  return 1;
+}
+
+// Which of your fast moves to throw after, counted from when both Pokemon
+// start fast moves together: [1, 4, 7], or null for any time.
+function bestTiming(yours, theirs, count = 3) {
+  const target = timingTarget(yours, theirs);
+  if (!target) return null;
+  const found = [];
+  for (let k = 1; found.length < count && k <= 60; k++) {
+    const left = (theirs - (k * yours) % theirs) % theirs;  // turns left on their fast move
+    if (left > 0 && left <= target) found.push(k);
+  }
+  return found;
+}
+
+function drawTiming(fastId, rows) {
+  const fast = moves[fastId];
+  if (!fast || !(fast.turns > 0)) return '';
+  const card = make('div', 'card moves', make('h2', '', `Move timing with ${moveName(fastId)}`),
+    make('div', 'timing head', make('span', '', 'Their fast move'), make('span', '', 'Throw after your fast move')));
+  const examples = commonFastMoves(rows);
+  for (let turns = 1; turns <= 5; turns++) {
+    const when = bestTiming(fast.turns, turns);
+    const text = when ? `${when.map(ordinal).join(', ')}…` : 'Any time';
+    card.append(make('div', 'timing',
+      make('span', '', make('b', 'block', `${turns} turn${turns > 1 ? 's' : ''}`), make('span', 'small block', (examples[turns] || []).join(', '))),
+      make('b', when ? '' : 'soft', text)));
+  }
+  card.append(make('p', 'small pad', 'Counted from when you both start fast moves together, as at the start or right after a charged move. '
+    + 'Following this, your charged move lands as their fast move finishes, so they get no free turn. Examples are common fast moves in this league.'));
+  return card;
+}
+
+const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
+
+// The most used fast moves of each length among the league's top 100, as examples.
+function commonFastMoves(rows) {
+  const byTurns = {};
+  for (const row of (rows || []).slice(0, LIST_LENGTH)) {
+    const move = moves[row.moves[0]];
+    if (!move) continue;
+    const tally = (byTurns[move.turns] = byTurns[move.turns] || {});
+    tally[row.moves[0]] = (tally[row.moves[0]] || 0) + 1;
+  }
+  const result = {};
+  for (const [turns, tally] of Object.entries(byTurns)) {
+    result[turns] = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => moveName(id));
+  }
+  return result;
 }

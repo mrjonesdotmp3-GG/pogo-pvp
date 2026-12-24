@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#E9EDF2">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#E9EDF2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E1621" media="(prefers-color-scheme: dark)">
   <title>PokeRank IV</title>
   <!-- Home screen: opened from its icon, the app fills the screen with no browser bars -->
   <link rel="manifest" href="manifest.webmanifest">
@@ -47,6 +49,7 @@
           <label id="rank-label" for="rank-find">Search rankings</label>
           <input id="rank-find" type="text" placeholder="kingambit" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
         </div>
+        <label class="switch"><input id="show-counts" type="checkbox" role="switch"> Move counts</label>
         <p id="past-note" class="warning" hidden></p>
         <div id="ranks"></div>
         <p class="small">* needs an Elite TM or an event. † can’t be taught with a TM.</p>

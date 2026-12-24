@@ -4,6 +4,15 @@
   Everything the screen shows comes from "state". A tap changes state, then
   draw() rebuilds the results from it.
 */
+// Settings kept between visits, in the browser's own storage on the phone.
+// Private browsing can refuse it, so a failure just means nothing is kept.
+function recall(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function remember(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* not kept */ }
+}
+
 const state = {
   pokemon: '',        // id of the selected Pokemon, or '' for none
   ivs: [0, 0, 0],     // attack, defense, HP
@@ -16,6 +25,7 @@ const state = {
   page: '',           // id of the Pokemon whose Rankings page is open, or '' for the list
   fastMove: '',       // fast move picked on that page, to compare charged moves with
   listScroll: 0,      // where the list was scrolled to, for coming back to it
+  showCounts: recall('showCounts') !== 'off', // move counts in the Rankings list
   eventsView: 'events', // 'events' or 'raids', on the Events screen
   openEvent: '',      // id of the event whose details are open
 };
@@ -281,6 +291,7 @@ function setIvs(ivs) {
     typed.value = state.ivs[i];
     slider.value = state.ivs[i];
     [...blocks.children].forEach((block, n) => block.classList.toggle('on', n < state.ivs[i]));
+    blocks.classList.toggle('full', state.ivs[i] === 15);  // a full bar turns red, like the game's appraisal
   });
 }
 
@@ -362,7 +373,7 @@ function drawFamily(family, shown, league, cap) {
     } else {
       const mine = IV.find(pokemon[id].stats, cap, state.ivs);
       row.append(
-        make('span', `rank right${mine.rank <= 25 ? ' great' : ''}`, `#${comma(mine.rank)}`),
+        make('span', `rank right ${rankTier(mine.rank)}`, `#${comma(mine.rank)}`),
         make('span', 'level right', String(mine.level)),
         make('span', 'right', comma(mine.cp)));
     }
@@ -373,7 +384,36 @@ function drawFamily(family, shown, league, cap) {
   return card;
 }
 
+// Colour classes for how good something is: green for the best, blue for good.
+const rankTier = (rank) => (rank <= 10 ? 'top' : rank <= 100 ? 'good' : '');
+const scoreTier = (score) => (score >= 90 ? 'top' : score >= 80 ? 'good' : '');
+
 const typeName = (type) => type[0].toUpperCase() + type.slice(1);
+
+// A Pokemon's picture, from PokeMiners' copy of the game's own images on GitHub.
+// Files are named by Pokedex number, plus a form for some: pm26.fALOLA.icon.png
+// is Alolan Raichu. The form is guessed from PvPoke's id, so if that file
+// doesn't exist the plain Pokemon is used, and if that fails too, a blank.
+const PICTURES = 'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon/Addressable%20Assets';
+const FORM_NAMES = { alolan: 'ALOLA', galarian: 'GALARIAN', hisuian: 'HISUIAN', paldean: 'PALDEA' };
+
+function picture(id, className) {
+  const p = pokemon[id];
+  const img = make('img', className);
+  img.alt = '';
+  img.loading = 'lazy';
+  if (!p || !p.dex) { img.classList.add('missing'); return img; }
+  // A shadow looks the same as the normal form. "_xl" and similar are PvPoke's own notes.
+  const form = id.replace(/_shadow$/, '').split('_').slice(1).join('_');
+  const plain = `${PICTURES}/pm${p.dex}.icon.png`;
+  const tries = form ? [`${PICTURES}/pm${p.dex}.f${FORM_NAMES[form] || form.toUpperCase()}.icon.png`, plain] : [plain];
+  img.src = tries.shift();
+  img.onerror = () => {
+    if (tries.length) img.src = tries.shift();
+    else img.classList.add('missing');  // PokeMiners has no picture for a few, like Mimikyu
+  };
+  return img;
+}
 
 // A coloured label with a type's name in it.
 function typeChip(type) {
@@ -383,21 +423,63 @@ function typeChip(type) {
   return chip;
 }
 
+// Your stats at your best level for the league, next to rank 1's and the
+// spread with the most Attack. Attack decides CMP (Charge Move Priority): when
+// both Pokemon throw a charged move on the same turn, the higher Attack goes first.
 function drawStats(id, cap) {
   const p = pokemon[id];
+  const table = IV.table(p.stats, cap);
   const mine = IV.find(p.stats, cap, state.ivs);
-  const atLevel = IV.statsAt(p.stats, state.ivs, mine.level);
+  const top = topAttack(p.stats, cap);
+  const builds = [['Yours', mine], ['Rank 1', table[0]], ['Top Atk', top]]
+    .map(([name, row]) => ({ name, row, stats: IV.statsAt(p.stats, row.ivs, row.level) }));
 
-  const title = make('div', 'title', make('h2', '', `${p.name} stats`), ...p.types.map(typeChip));
-  const card = make('div', 'card stats', title, make('div', 'stat head',
-    make('span'), make('span', 'right', 'Base'), make('span', 'right', 'With IVs'), make('span', 'right', `At Lv ${mine.level}`)));
+  const title = make('div', 'title', picture(id, 'title-pic'), make('h2', '', `${p.name} stats`), ...p.types.map(typeChip));
+  const card = make('div', 'card stats', title,
+    make('p', 'small', `Each at its highest level under ${cap === Infinity ? 'level 50' : `${comma(cap)} CP`}.`),
+    make('div', 'stat head', make('span'), ...builds.map((b) => make('span', 'right', b.name))));
 
-  STAT_NAMES.forEach((name, i) => {
-    const real = i === 2 ? String(atLevel[i]) : atLevel[i].toFixed(1);  // HP is always a whole number
-    card.append(make('div', 'stat', make('span', '', name),
-      make('span', 'right', String(p.stats[i])), make('span', 'right', String(p.stats[i] + state.ivs[i])), make('b', 'right', real)));
-  });
+  const line = (name, values, className = '') => card.append(make('div', `stat ${className}`,
+    make('span', '', name), ...values.map((value, i) => make(i === 0 ? 'b' : 'span', 'right', value))));
+  line('IVs', builds.map((b) => b.row.ivs.join('/')));
+  line('Level', builds.map((b) => String(b.row.level)));
+  line('CP', builds.map((b) => comma(b.row.cp)));
+  line('Attack', builds.map((b) => b.stats[0].toFixed(2)), 'attack');
+  line('Defense', builds.map((b) => b.stats[1].toFixed(2)));
+  line('HP', builds.map((b) => String(b.stats[2])));
+  line('Stat product', builds.map((b) => `${b.row.percent.toFixed(1)}%`));
+
+  card.append(make('div', 'cmp', make('b', 'block', 'CMP'),
+    make('p', '', cmpLine(builds[0].stats[0], builds[1].stats[0], 'rank 1')),
+    make('p', '', mine === top || builds[0].stats[0] >= builds[2].stats[0] - 1e-9
+      ? 'Yours has the highest Attack any IVs can reach here.'
+      : cmpLine(builds[0].stats[0], builds[2].stats[0], `the top Attack spread, ${top.ivs.join('/')}`))));
   return card;
+}
+
+// Who goes first when both throw a charged move on the same turn.
+function cmpLine(yours, theirs, who) {
+  const gap = Math.abs(yours - theirs).toFixed(2);
+  if (Math.abs(yours - theirs) < 1e-9) return `Same Attack as ${who}: a CMP tie between you is a coin flip.`;
+  if (yours > theirs) return `You win CMP against ${who}: your Attack is ${gap} higher.`;
+  return `You lose CMP to ${who}: its Attack is ${gap} higher.`;
+}
+
+// The spread with the most Attack at its best level, the best stat product
+// breaking any tie. Worked out once per Pokemon and league.
+const topSaved = {};
+function topAttack(base, cap) {
+  const key = `${base}|${cap}`;
+  if (!topSaved[key]) {
+    let best = null;
+    let bestAttack = -1;
+    for (const row of IV.table(base, cap)) {  // already best stat product first
+      const attack = IV.statsAt(base, row.ivs, row.level)[0];
+      if (attack > bestAttack + 1e-9) { best = row; bestAttack = attack; }
+    }
+    topSaved[key] = best;
+  }
+  return topSaved[key];
 }
 
 function drawSpreads(id, cap) {

@@ -2,6 +2,51 @@
 
 What changed, why, and what to look at. Newest first.
 
+## December 23, 2026: Stats with CMP, move counts in the list, move timing, and a fresher look
+
+**What changed**
+
+*IV check*
+- The stats section now compares three builds, each at its highest level under the cap: yours, rank 1, and the spread with the most Attack ("Top Atk"). Rows: IVs, level, CP, Attack, Defense, HP and stat product. The Base and With IVs columns are gone.
+- A CMP box under it says whether you win or lose CMP against rank 1 and against the top Attack spread, and by how much Attack.
+- CMP (Charge Move Priority): when both Pokémon throw a charged move on the same turn, the one with higher Attack goes first. Equal Attack is a coin flip.
+
+*Rankings*
+- A "Move counts" switch above the list, on by default. The app remembers your choice on the phone. Counts are written PvPoke's way: "4" if every use takes 4 fast moves, "7-" if it changes, as in 7-6-7-6.
+- On a Pokémon's page, `*` marks PvPoke's recommended moves in the Fast moves and Charged moves lists. The Elite TM tag stays as it was, and the list keeps `*` for Elite TM.
+- New "Move timing" section, based on the fast move you've picked. For opponents whose fast moves take 1 to 5 turns, it says which of your fast moves to throw a charged move after, like "1st, 4th, 7th…", or "Any time". Each row lists common fast moves of that length in the league as examples.
+- The Shadow checkbox is now an on/off switch, like Move counts.
+
+*Look*
+- Pokémon pictures in the list, on each Pokémon's page and in the IV check stats.
+- A band in the Pokémon's main type color behind its name and picture.
+- Colored ranks and scores: IV rank top 10 and PvP score 90+ are green, IV rank top 100 and score 80+ are blue.
+- The IV bars are orange like the game's appraisal, and turn red at 15.
+- Dark mode, which follows the phone's setting.
+- Soft card shadows, and numbers that line up in columns.
+
+**Why it's done this way**
+
+- Move timing copies the rule in PvPoke's battle simulator code. Throw when the opponent's fast move has 1 turn left (2 turns for some pairs, such as 2 vs 4 turns, or when your move is 4+ turns). Don't bother when both moves are the same length, or yours is a whole multiple of theirs. The results match the timing charts players use, like 1st, 4th, 7th for a 2-turn move against a 3-turn move.
+- Move counts in the list use the recommended fast move. The Recommended moveset line on the page still has no counts, as you asked earlier.
+- Pictures come from PokeMiners, a GitHub project that copies the game's own images, the same way raids load pictures from Leek Duck. The app guesses the file from PvPoke's name (Alolan Raichu is `pm26.fALOLA`). If there's no such file, it uses the plain Pokémon. If there's no picture at all, as for Mimikyu, Cramorant and the newest Pokémon, it leaves a blank.
+- The settings switch is saved with the phone browser's own storage. Nothing leaves the phone.
+- Dark mode works by giving every color a name, like `--card`, with a light and a dark value. The phone's setting picks which set applies.
+
+**Tested**
+
+- 36 checks in headless Edge, all passed, with no page errors. They drew every Pokémon page in every league and every Pokémon on IV check.
+- Move timing for 11 match-ups, worked out by hand from PvPoke's rule.
+- Kingambit 0/15/13 in Great League matches rank 1 exactly. The top Attack spread is 15/1/0.
+- Screenshots in light and dark mode.
+- Not tested: a real iPhone, including how dark mode looks on it.
+
+**Worth a look**
+
+- The color cut-offs for ranks and scores.
+- Whether the timing section explains itself well enough.
+- Tauros's Paldean forms show plain Tauros, because the picture names don't match PvPoke's names.
+
 ## December 23, 2026: Nightly refresh (step 7)
 
 **What changed**

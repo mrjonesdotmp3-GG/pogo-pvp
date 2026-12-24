@@ -21,6 +21,6 @@ Last updated: December 23, 2026
 
 ## Next
 
-1. Every step in the plan is built. The owner reviews `LOG.md`.
+1. Every step in the plan is built, plus the polish round from December 23, 2026 (step 9). The owner tries it on the phone and reviews `LOG.md`.
 2. Check the Actions tab after the first scheduled run, on December 24, 2026.
 3. Ideas from the plan's "Later" list, when the owner wants them.
