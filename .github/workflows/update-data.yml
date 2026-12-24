@@ -34,6 +34,10 @@ jobs:
 
       - name: Download, check and save PvPoke's data
         run: python3 tools/update_data.py
+        env:
+          # A key GitHub makes for this run only, so the script can look up
+          # picture names without hitting GitHub's limit for anonymous requests.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Commit the new data
         run: |

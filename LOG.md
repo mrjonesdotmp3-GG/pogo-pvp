@@ -2,6 +2,30 @@
 
 What changed, why, and what to look at. Newest first.
 
+## December 23, 2026: Faster pictures
+
+**What changed**
+
+- `sw.js` is a service worker: a small script the browser runs in the background, which can answer the app's requests itself. The first time a Pokémon picture loads, it keeps a copy on the phone. After that, the copy is used, so pictures show at once, even on a weak signal.
+- The data script now looks up each Pokémon's exact picture name in PokeMiners' file list, like `pm26.fALOLA` for Alolan Raichu, and saves it in `data/pokemon.json`. The app no longer guesses, so there are no failed requests.
+- Tauros's Paldean forms and Unown now have the right pictures. 1,626 of 1,755 Pokémon have one. The rest, like Mimikyu, Wishiwashi and Silvally, aren't in PokeMiners' collection.
+
+**Why it's done this way**
+
+- The rankings list was slower because each picture is 15 to 40 KB, about five times bigger than shown. GitHub also tells phones to check them again after 5 minutes, and form guesses that missed cost a second request.
+- The service worker only handles PokeMiners pictures. The app's own files, the data and events always come from the network, so the app can't get stuck on an old version. That's the usual risk with service workers, and keeping it to pictures avoids it.
+- Leek Duck's raid pictures aren't kept. Leek Duck's server doesn't let other sites read its pictures, so a saved copy couldn't be checked. There are only about 16.
+- Saved pictures are never thrown away on their own. If PokeMiners ever replaces them, changing `pictures-1` in `sw.js` to `pictures-2` clears them.
+- Looking up picture names uses GitHub's API, which limits anonymous requests. The nightly job now gives the script the key GitHub makes for each run (`GITHUB_TOKEN`), which allows many more. No key is stored in the repository. If the lookup fails, last night's names are kept.
+
+**Tested**
+
+- 12 service worker checks in headless Edge, all passed. The worker takes over the page, the pictures load by their exact names and are saved on the phone, the page gets the saved copy, and only pictures are saved.
+- 40 random picture names checked against PokeMiners. All exist.
+- Every Pokémon page in every league, every Pokémon on IV check, and the Events tab drew with no errors.
+- The data script ran with no warnings and made no new history copies.
+- Not tested: a real iPhone. The first visit there will still load pictures over the network, and later visits should be quicker.
+
 ## December 23, 2026: Stats with CMP, move counts in the list, move timing, and a fresher look
 
 **What changed**

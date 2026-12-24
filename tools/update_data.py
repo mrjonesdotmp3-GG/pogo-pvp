@@ -38,6 +38,11 @@ from pathlib import Path
 SOURCE = "https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data"
 PAST_CUPS = "https://api.github.com/repos/pvpoke/pvpoke/contents/src/data/rankings"
 CHANGES = "https://api.github.com/repos/pvpoke/pvpoke/commits?per_page=1&path=src/data/rankings"
+# PokeMiners keeps copies of the game's Pokemon pictures. The app shows them,
+# so the script looks up each Pokemon's exact file name once a night.
+PICTURE_TREES = "https://api.github.com/repos/PokeMiners/pogo_assets/git/trees"
+PICTURE_FOLDER = ["Images", "Pokemon", "Addressable Assets"]
+FORM_NAMES = {"alolan": "ALOLA", "galarian": "GALARIAN", "hisuian": "HISUIAN", "paldean": "PALDEA"}
 
 # __file__ is this script, so the data folder is found from any starting folder.
 DATA = Path(__file__).resolve().parent.parent / "data"
@@ -64,7 +69,12 @@ def require(ok, message):
 
 def download(url, tries=3):
     """Fetch a URL and turn its JSON into Python data. Retries if it fails."""
-    request = urllib.request.Request(url, headers={"User-Agent": "pogo-pvp-data-script"})
+    headers = {"User-Agent": "pogo-pvp-data-script"}
+    # GitHub's nightly job hands the script a short-lived key, which lets it ask
+    # GitHub's API more often. Run by hand, there is none, and that's fine.
+    if url.startswith("https://api.github.com/") and os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
+    request = urllib.request.Request(url, headers=headers)
     for attempt in range(1, tries + 1):
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
@@ -172,6 +182,48 @@ def check_pokemon(pokemon, moves):
         require(pid in pokemon, f"{pid} is missing")
         if pokemon[pid]["stats"] != stats:
             print(f"  Note: {pid}'s base stats changed from {stats} to {pokemon[pid]['stats']}")
+
+
+def find_pictures(pokemon):
+    """Add each Pokemon's picture name, like "pm26.fALOLA" for Alolan Raichu.
+
+    PvPoke's names and the picture names differ, so for "raichu_alolan" it tries
+    the form ("ALOLA"), then the plain picture ("pm26"). A Pokemon with no
+    picture gets none, and the app shows a blank. If the list of pictures can't
+    be downloaded, last night's picture names are kept.
+    """
+    try:
+        sha = "master"
+        for folder in PICTURE_FOLDER:  # walk down to the pictures folder
+            tree = download(f"{PICTURE_TREES}/{sha}")
+            sha = next(t["sha"] for t in tree["tree"] if t["path"] == folder)
+        names = {t["path"][:-len(".icon.png")] for t in download(f"{PICTURE_TREES}/{sha}")["tree"]
+                 if t["path"].endswith(".icon.png") and ".s." not in t["path"]}  # ".s." files are shiny
+        require(len(names) > 1000, f"only {len(names)} pictures listed")
+    except (BadData, StopIteration, KeyError) as problem:
+        old = (read_json(DATA / "pokemon.json") or {}).get("pokemon", {})
+        for pid, p in pokemon.items():
+            if old.get(pid, {}).get("pic"):
+                p["pic"] = old[pid]["pic"]
+        return f"pictures: kept last night's names ({problem})"
+
+    for pid, p in pokemon.items():
+        plain = f"pm{p['dex']}"
+        parts = pid.removesuffix("_shadow").split("_")  # a shadow looks the same
+        tries = []
+        for i in range(1, len(parts)):  # "mr_mime_galarian" tries "mime_galarian", then "galarian"
+            form = "_".join(parts[i:])
+            tries.append(f"{plain}.f{FORM_NAMES.get(form, form.upper())}")
+        # Some forms carry an extra word, like "pm128.fPALDEA_AQUA" for "tauros_aqua".
+        endings = [t.split(".f", 1)[1] for t in tries]
+        tries += sorted(n for n in names if n.startswith(f"{plain}.f") and any(n.endswith(f"_{e}") for e in endings))
+        tries.append(plain)
+        # Last, any form of the same Pokemon, for ones like Unown that have no plain picture.
+        tries += sorted(n for n in names if n.startswith(f"{plain}.f"))
+        pic = next((t for t in tries if t in names), None)
+        if pic:
+            p["pic"] = pic
+    return None
 
 
 def check_rankings(rows, league, pokemon):
@@ -298,11 +350,14 @@ def update(source, dry_run):
     master = download(f"{source}/gamemaster.json")
     pokemon, moves = trim_pokemon(master), trim_moves(master)
     check_pokemon(pokemon, moves)
+    picture_note = find_pictures(pokemon)
     leagues = find_leagues(master)
     print(f"  {len(pokemon)} Pokemon and {len(moves)} moves look good.")
 
     print(f"Downloading {len(leagues)} leagues and cups...")
-    rankings, warnings = {}, []
+    rankings, warnings = {}, [picture_note] if picture_note else []
+    with_pictures = sum(1 for p in pokemon.values() if p.get("pic"))
+    print(f"  {with_pictures} of {len(pokemon)} Pokemon have a picture.")
     for league in leagues:
         try:
             rows = trim_rankings(download(f"{source}/rankings/{league['cup']}/overall/rankings-{league['cp']}.json"))

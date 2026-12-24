@@ -391,27 +391,19 @@ const scoreTier = (score) => (score >= 90 ? 'top' : score >= 80 ? 'good' : '');
 const typeName = (type) => type[0].toUpperCase() + type.slice(1);
 
 // A Pokemon's picture, from PokeMiners' copy of the game's own images on GitHub.
-// Files are named by Pokedex number, plus a form for some: pm26.fALOLA.icon.png
-// is Alolan Raichu. The form is guessed from PvPoke's id, so if that file
-// doesn't exist the plain Pokemon is used, and if that fails too, a blank.
+// The nightly data script looks up each Pokemon's exact file name, like
+// "pm26.fALOLA" for Alolan Raichu. A few have none, and show a blank.
+// sw.js keeps each picture on the phone after the first time it loads.
 const PICTURES = 'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon/Addressable%20Assets';
-const FORM_NAMES = { alolan: 'ALOLA', galarian: 'GALARIAN', hisuian: 'HISUIAN', paldean: 'PALDEA' };
 
 function picture(id, className) {
-  const p = pokemon[id];
   const img = make('img', className);
   img.alt = '';
   img.loading = 'lazy';
-  if (!p || !p.dex) { img.classList.add('missing'); return img; }
-  // A shadow looks the same as the normal form. "_xl" and similar are PvPoke's own notes.
-  const form = id.replace(/_shadow$/, '').split('_').slice(1).join('_');
-  const plain = `${PICTURES}/pm${p.dex}.icon.png`;
-  const tries = form ? [`${PICTURES}/pm${p.dex}.f${FORM_NAMES[form] || form.toUpperCase()}.icon.png`, plain] : [plain];
-  img.src = tries.shift();
-  img.onerror = () => {
-    if (tries.length) img.src = tries.shift();
-    else img.classList.add('missing');  // PokeMiners has no picture for a few, like Mimikyu
-  };
+  const p = pokemon[id];
+  if (p && p.pic) img.src = `${PICTURES}/${p.pic}.icon.png`;
+  else img.classList.add('missing');
+  img.onerror = () => img.classList.add('missing');
   return img;
 }
 
@@ -503,3 +495,9 @@ function drawSpreads(id, cap) {
 
 // Waits for every script on the page, so rankings.js is ready before anything draws.
 document.addEventListener('DOMContentLoaded', start);
+
+// Starts sw.js, which keeps Pokemon pictures on the phone. Browsers that can't
+// run it just load the pictures each time.
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch((problem) => console.error(problem));
+}
