@@ -2,6 +2,14 @@
 
 What changed, why, and what to look at. Newest first.
 
+## December 24, 2026: Warning color in light mode
+
+**What changed**
+
+- Warnings like "too weak" are orange again in light mode. When dark mode was added, the light-mode line in `style.css` set the warning color to itself (`--warn: var(--warn)`). A color that points to itself is invalid, so the browser ignored it and used normal text color. It now uses the original dark orange, `#9A3412`. Dark mode was already right.
+
+**Tested** in headless Edge with the phone set to light, then dark: warnings show `#9A3412` in light and `#FDBA74` in dark.
+
 ## December 24, 2026: A star for recommended moves
 
 **What changed**

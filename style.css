@@ -14,7 +14,7 @@
   --picked: #DCE7FD;
   --solid: #14202E;     /* dark buttons, like the picked league */
   --on-solid: #FFF;
-  --warn: var(--warn);
+  --warn: #9A3412;      /* warnings, like "too weak" */
   --top: #15803D;       /* the best ranks and scores */
   --appraisal: #EE8A3C; /* IV bars, like the game's appraisal */
   --full: #E0475A;      /* an IV of 15 */
