@@ -2,6 +2,15 @@
 
 What changed, why, and what to look at. Newest first.
 
+## December 24, 2026: A star for recommended moves
+
+**What changed**
+
+- On a Pokémon's page, PvPoke's recommended moves now get a gold ★ instead of a `*`. The rankings list uses `*` for Elite TM moves, like PvPoke does, so using `*` for two different things was confusing. The Elite TM tag on the page stays as it was.
+- The star is a little darker gold in light mode, so it's readable on a white card, and brighter in dark mode. Screen readers read it as "recommended".
+
+**Tested** in headless Edge on Medicham and Kingambit: 3 stars each (1 fast, 2 charged), no `*` left in move names, the note under the moves starts with ★, the Elite TM tag still shows, and no page errors. Not checked on the phone yet.
+
 ## December 23, 2026: Handoff and rule updates
 
 **What changed**

@@ -18,6 +18,7 @@
   --top: #15803D;       /* the best ranks and scores */
   --appraisal: #EE8A3C; /* IV bars, like the game's appraisal */
   --full: #E0475A;      /* an IV of 15 */
+  --star: #D49B00;      /* PvPoke's recommended moves */
   --shadow: 0 1px 2px rgba(20, 32, 46, 0.08), 0 2px 10px rgba(20, 32, 46, 0.05);
 }
 @media (prefers-color-scheme: dark) {
@@ -37,6 +38,7 @@
     --on-solid: #0E1621;
     --warn: #FDBA74;
     --top: #4ADE80;
+    --star: #FACC15;
     --shadow: none;
   }
 }
@@ -190,6 +192,7 @@ button.move[aria-pressed="true"] { background: var(--picked); }
 .move b { font-weight: 600; }
 .move .small, .block { display: block; }
 .swatch { flex-shrink: 0; width: 10px; border-radius: 3px; }
+.star { margin-left: 4px; color: var(--star); }
 .tm { margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: #FBE0A0; color: #5C3900; font-size: 13px; font-weight: 600; }
 
 .matchups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 12px; }

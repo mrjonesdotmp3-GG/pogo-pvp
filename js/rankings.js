@@ -186,7 +186,7 @@ function drawPage(league) {
     const fast = drawFastMoves(id, entry);
     parts.push(fast.card, drawChargedMoves(id, entry, fast.picked), drawTiming(fast.picked, rows));
     const shadowNote = isShadow(id) ? `, and the ×${SHADOW} shadow attack bonus` : '';
-    parts.push(make('p', 'small', `* PvPoke’s recommended moves. Damage includes the ×${SAME_TYPE} bonus for moves that match ${p.name}’s type${shadowNote}. `
+    parts.push(make('p', 'small', star(), ` PvPoke’s recommended moves. Damage includes the ×${SAME_TYPE} bonus for moves that match ${p.name}’s type${shadowNote}. `
       + 'Fast moves is how many it takes to reach the 1st, 2nd, 3rd and 4th charged move in a row, as leftover energy carries over.'));
   }
   parts.push(drawMatchups(league, rows, entry));
@@ -298,8 +298,14 @@ function damage(id, move) {
   return String(Math.round(move.power * sameType * shadow * 10) / 10);
 }
 
-// "*" after the moves in PvPoke's recommended moveset, on a Pokemon's page.
-const recommended = (entry, moveId) => (entry && entry.moves.includes(moveId) ? '*' : '');
+// A gold star after the moves in PvPoke's recommended moveset, on a Pokemon's page.
+// (The rankings list keeps PvPoke's * for Elite TM moves, so the page uses a different mark.)
+const recommended = (entry, moveId) => (entry && entry.moves.includes(moveId) ? star() : '');
+const star = () => {
+  const mark = make('span', 'star', '★');
+  mark.setAttribute('aria-label', 'recommended');
+  return mark;
+};
 
 // A small label for moves that need an Elite TM or can't be taught at all.
 function tmLabel(id, move) {
@@ -315,7 +321,7 @@ function drawFastMoves(id, entry) {
     make('span', '', 'Tap to compare'), make('span', 'right', 'Damage'), make('span', 'right', 'Energy'), make('span', 'right', 'Turns')));
   for (const moveId of list) {
     const move = moves[moveId];
-    const name = make('span', 'what', swatch(move && move.type, 24), make('span', '', make('b', '', moveName(moveId) + recommended(entry, moveId)), tmLabel(id, moveId)));
+    const name = make('span', 'what', swatch(move && move.type, 24), make('span', '', make('b', '', moveName(moveId), recommended(entry, moveId)), tmLabel(id, moveId)));
     const row = make('button', 'move', name,
       make('span', 'right', move ? damage(id, move) : '–'),
       make('span', 'right', move ? String(move.gain) : '–'),
@@ -339,7 +345,7 @@ function drawChargedMoves(id, entry, fastId) {
     // How many fast moves it takes to have enough energy for this charged move.
     const count = move && fast ? moveCounts(fast, move) : '–';
     card.append(make('div', 'move charged',
-      make('span', 'what', swatch(move && move.type, 32), make('span', '', make('b', 'block', moveName(moveId) + recommended(entry, moveId)), kind)),
+      make('span', 'what', swatch(move && move.type, 32), make('span', '', make('b', 'block', moveName(moveId), recommended(entry, moveId)), kind)),
       make('span', 'right', move ? damage(id, move) : '–'),
       make('span', 'right', move ? String(move.energy) : '–'),
       make('b', 'right', count)));
