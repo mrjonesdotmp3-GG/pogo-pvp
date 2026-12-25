@@ -2,6 +2,15 @@
 
 What changed, why, and what to look at. Newest first.
 
+## December 24, 2026: Cleanup rule
+
+**What changed**
+
+- `CLAUDE.md` has a new testing rule: stop the test server in its own step and check it's gone before deleting the test files. Earlier today a stop and a cleanup were in one command, the cleanup was blocked, so the stop never ran and the old server sat on the test port.
+- Checked for leftovers: no stray files in the project, the scratchpad is empty, and no test servers or headless Edge windows are running.
+
+No app code changed.
+
 ## December 24, 2026: Warning color in light mode
 
 **What changed**

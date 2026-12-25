@@ -75,3 +75,4 @@ Do not reopen these unless the owner asks or something makes one unworkable.
 - Say plainly what was tested and what was not.
 - Testing: there's no Node, so test in headless Edge with a test page kept in the scratchpad, not in the project, and delete it afterward.
 - Anything with a service worker or real waiting must be tested in real time. Edge's virtual-time testing freezes on it.
+- After testing, stop the test server in its own step and check it's gone before cleaning up the test files.
