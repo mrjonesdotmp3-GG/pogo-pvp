@@ -73,6 +73,15 @@ Do not reopen these unless the owner asks or something makes one unworkable.
   - Kingambit, Great League: 0/15/13, level 15.5, 1,499 CP
   - Kingambit, Ultra League: 0/15/10, level 26, 2,499 CP
 - Say plainly what was tested and what was not.
-- Testing: there's no Node, so test in headless Edge with a test page kept in the scratchpad, not in the project, and delete it afterward.
+- Testing on the owner's PC: there's no Node, so test in headless Edge with a test page kept in the scratchpad, not in the project, and delete it afterward.
 - Anything with a service worker or real waiting must be tested in real time. Edge's virtual-time testing freezes on it.
 - After testing, stop the test server in its own step and check it's gone before cleaning up the test files.
+
+## Working from the Claude app
+
+The owner also works from the Claude app, where Claude runs on a cloud computer instead of his PC. Every rule above still applies. These are the differences:
+
+- Start from the latest `main`, because the PC or the nightly job may have added to it.
+- Test in the Chromium browser that's already installed, using Playwright (a tool that controls a browser from a script). Keep test files in the scratchpad.
+- Push finished, tested work to `main`, even if the session starts on its own branch. The owner approved this on December 25, 2026. If a push is turned down, get the latest `main` and try again. Never force-push.
+- Chats don't carry over between the PC and the app. `LOG.md` and `handoff.md` do, so keep them current.

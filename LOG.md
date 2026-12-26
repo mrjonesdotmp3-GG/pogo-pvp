@@ -2,6 +2,20 @@
 
 What changed, why, and what to look at. Newest first.
 
+## December 25, 2026: Rules for working from the Claude app
+
+**What changed**
+
+- `CLAUDE.md` has a new section, "Working from the Claude app". It says to start from the latest `main`, test in Chromium, and push finished work to `main`. The existing Edge testing note now says it's for the PC.
+
+**Why**
+
+- The owner now works from the Claude app as well as CMD, and wants the same rules in both. The testing notes only described the PC, so a new app session would have read steps that don't fit there.
+
+**Tested** in Chromium with a simulated iPhone, to check that app sessions can test properly: all three screens open with no page errors, and the three known rank 1 spreads match. Event pictures couldn't be checked, because the app session's network blocks Leek Duck's image server.
+
+No app code changed.
+
 ## December 25, 2026: Plan and status tidied
 
 **What changed**
