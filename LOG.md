@@ -2,6 +2,14 @@
 
 What changed, why, and what to look at. Newest first.
 
+## December 25, 2026: Handoff updated
+
+**What changed**
+
+- `handoff.md` now covers everything since December 23: the ★ for recommended moves, the light-mode warning fix, the first two scheduled nightly runs (both worked, and the December 25 one saved new Holiday Cup history), the owner's new icons, and the problems hit while testing and pushing, with their fixes.
+
+No app code changed.
+
 ## December 24, 2026: Cleanup rule
 
 **What changed**
