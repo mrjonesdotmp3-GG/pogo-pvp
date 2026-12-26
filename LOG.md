@@ -2,6 +2,16 @@
 
 What changed, why, and what to look at. Newest first.
 
+## December 25, 2026: Plan and status tidied
+
+**What changed**
+
+- `PLAN.md`: steps 3 to 9 are now ticked. They were built on December 23, but the boxes were never marked. Step 9 now says ★ for recommended moves, to match the December 24 change.
+- `STATUS.md`: brought up to December 25. It now covers step 9, the December 24 fixes, the first two scheduled nightly runs and the new icons. The old "Next" list was finished, so it now holds only what's still open.
+- `handoff.md`: no longer says the plan's boxes are unticked.
+
+No app code changed, so there was nothing to test in the app. The facts were checked against this log, the handoff and the repository's history.
+
 ## December 25, 2026: Handoff updated
 
 **What changed**

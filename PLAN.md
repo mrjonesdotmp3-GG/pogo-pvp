@@ -45,13 +45,13 @@ The project is in build mode: steps can follow one another without waiting, as s
 
 - [x] **1. Set up:** repository, rules file, plan, PvPoke's license notice
 - [x] **2. Data:** the download and trim script, run by hand, saving cup history. PvPoke's project does still hold some past cups; filling them in is a small addition to the script.
-- [ ] **3. IV check:** the first tab, for every Pokémon
-- [ ] **4. Rankings:** the list, Pokémon pages, every cup and past cups
-- [ ] **5. Linking:** shared selection, back and clear buttons, battle button
-- [ ] **6. Go live:** GitHub Pages and the iPhone home screen icon
-- [ ] **7. Nightly refresh:** the scheduled job, tested by hand first
-- [ ] **8. Events:** a new tab with a switch between Events and Raids, like Leek Duck's two pages. The data comes from ScrapedDuck, read by the app directly (approved December 23, 2026), so it doesn't need step 7.
-- [ ] **9. Polish, approved December 23, 2026:** stats compared with rank 1 and the top Attack spread, with CMP; move counts switch in the list; `*` on recommended moves; move timing; pictures; type band, colored ranks and scores, appraisal-style IV bars, dark mode; pictures kept on the phone by a service worker, with exact picture names from the nightly data
+- [x] **3. IV check:** the first tab, for every Pokémon
+- [x] **4. Rankings:** the list, Pokémon pages, every cup and past cups
+- [x] **5. Linking:** shared selection, back and clear buttons, battle button
+- [x] **6. Go live:** GitHub Pages and the iPhone home screen icon
+- [x] **7. Nightly refresh:** the scheduled job, tested by hand first
+- [x] **8. Events:** a new tab with a switch between Events and Raids, like Leek Duck's two pages. The data comes from ScrapedDuck, read by the app directly (approved December 23, 2026), so it doesn't need step 7.
+- [x] **9. Polish, approved December 23, 2026:** stats compared with rank 1 and the top Attack spread, with CMP; move counts switch in the list; ★ on recommended moves (first built as `*`, changed December 24); move timing; pictures; type band, colored ranks and scores, appraisal-style IV bars, dark mode; pictures kept on the phone by a service worker, with exact picture names from the nightly data
 
 ## Later
 

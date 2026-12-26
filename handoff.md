@@ -5,7 +5,7 @@ Updated December 25, 2026, so a fresh session can pick up quickly. Read `CLAUDE.
 ## Where things stand
 
 - **Live:** https://mrjonesdotmp3-gg.github.io/pogo-pvp/, added to the owner's iPhone home screen. The owner has tested it on the phone and is happy with it.
-- **Every plan step is built:** 1 to 9. The plan's checkboxes weren't ticked; `STATUS.md` tracks progress instead.
+- **Every plan step is built:** 1 to 9. They're ticked in `PLAN.md`, and `STATUS.md` has the details.
 - **Nightly refresh works on its own.** It runs daily at 9:17 UTC (GitHub usually starts it 30 to 45 minutes late). The first two scheduled runs, December 24 and 25, both succeeded. The December 25 run saved new cup history (`data/history/holiday-1500/`), so history saving works too.
 - **Nothing is unfinished.** No work is half done and nothing is waiting on the owner. The only open ideas are the "Later" list in `PLAN.md` (version 2 cup comparison, no-signal mode, and "maybe" items). Each needs the owner's go-ahead before starting.
 - **Not yet checked on the phone:** the ★ for recommended moves and the light-mode warning color, both from December 24. Both passed in headless Edge.
